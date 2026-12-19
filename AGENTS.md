@@ -33,3 +33,9 @@
 - Preserve numeric IDs and stable import keys. Keep reviewed profiles, pronunciations and artwork protected; store fictional outcome ratings separately. Unknown measurements are null, never zero.
 - Creature speaker taps must only play prepared local files. Do not call local/cloud/browser TTS during browsing; generate verified guidance explicitly with GENERATE_PRONUNCIATIONS.sh. Parent previews are separate.
 - Real imagery requires matching taxon identity, complete reusable-license credit and validated local WebP assets. Use an explicit artwork-review placeholder when evidence is missing.
+
+## Pregenerated battle library
+
+- Stop at batch 001 until the user explicitly approves continuing. Never generate narration or change review status as a side effect of writing.
+- Read docs/STORY_WRITING_GUIDE.md, docs/STORY_GENERATION_PROGRESS.md, data/creature_combat_profiles.json, data/battle_library/manifest.json and the relevant batches first. Compare with the deployment export when available. Only author missing IDs unless explicitly asked to regenerate.
+- Write original prose directly. No sentence factories, runtime LLM, recycled battle scripts or automatic approvals. Keep the shell commands, validation and progress update in the guide together.

@@ -13,6 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from app.adventure import progress
+from app import battles, battle_routes
 from app.chapters import store as chapter_store
 from app.chapters.worker import Coordinator
 from app.chapters.routes import router as chapter_router, admin as chapter_admin_router
@@ -69,6 +70,7 @@ def initialize_database():
 
     with sqlite3.connect(DB) as conn:
         encyclopedia.bootstrap(conn)
+        battles.migrate(conn)
 
     chapter_store.migrate(DB, backup_existing=not new_database)
     _database_ready = (str(DB.resolve()), DB.stat().st_ino, SAMPLE, CATALOG)
@@ -109,6 +111,7 @@ app.include_router(library_router)
 app.include_router(image_router)
 # Local diffusion writes and legacy approval routes are intentionally unmounted.
 app.include_router(admin_router)
+app.include_router(battle_routes.router)
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
 
 
@@ -119,7 +122,10 @@ def home():
 
 @app.get('/api/config')
 def config():
-    return {'sample_data': SAMPLE, 'catalog': CATALOG and not SAMPLE, 'idle_minutes': 5,
+    ensure_database()
+    with sqlite3.connect(DB) as conn:
+        curated = bool(conn.execute('SELECT 1 FROM battle_roster LIMIT 1').fetchone())
+    return {'curated': curated, 'sample_data': SAMPLE, 'catalog': CATALOG and not SAMPLE, 'idle_minutes': 5,
             'version': '3.0', 'catalog_review': 'Reference checks pending; measurements omitted'}
 
 
@@ -140,7 +146,12 @@ def creatures(category: Literal['dinosaur', 'shark', 'marine_reptile'] | None = 
                     item[key] = extra[key]
             result.append(item)
         enriched=encyclopedia.enrich(conn,result,os.environ.get('BBS_AUDIO_CACHE',ROOT/'data/audio_cache'))
-        for item in enriched:item['eligible_for_tournament']=bool(HABITAT_ARENAS.get(item['habitat'],set()))
+        roster = dict(conn.execute('SELECT local_id,reference_id FROM battle_roster'))
+        for item in enriched:
+            item['active'] = not roster or item['id'] in roster
+            if item['id'] in roster:
+                item['battle_environment'] = battles.PROFILES[roster[item['id']]]['environment']
+            item['eligible_for_tournament'] = item['active'] and bool(arenas_for([item]))
         selected=[r for r in enriched if (category is None or r['category']==category)
                   and (q.casefold() in r['name'].casefold() or q.casefold() in (r['scientific_name'] or '').casefold())]
         return sorted(selected,key=lambda r:r['name'].casefold())
@@ -150,6 +161,8 @@ def creatures(category: Literal['dinosaur', 'shark', 'marine_reptile'] | None = 
 def arenas_for(rows):
     arenas = {'land', 'water'}
     for row in rows:
+        if row.get('battle_environment'):
+            arenas &= {'land' if row['battle_environment']=='terrestrial' else 'water'}
         arenas &= HABITAT_ARENAS.get(row['habitat'], set())
     return arenas
 
@@ -158,7 +171,7 @@ def arenas_for(rows):
 def random_selection(category: Literal['dinosaur', 'shark', 'marine_reptile', 'ocean']):
     rows = [r for r in creatures() if r['category'] in {'shark', 'marine_reptile'}] if category == 'ocean' else creatures(category)
     arena='land' if category=='dinosaur' else 'water'
-    rows=[row for row in rows if arena in arenas_for([row])]
+    rows=[row for row in rows if row["active"] and arena in arenas_for([row])]
     if len(rows) < 8:
         raise HTTPException(422, 'At least eight compatible creatures with known habitats are needed in this category')
     # Require a shared arena, then sample uniformly without replacement.
@@ -185,6 +198,8 @@ def tournament(request: TournamentRequest):
     if any(i not in by_id for i in request.creature_ids):
         raise HTTPException(422, 'Unknown creature')
     selected = [by_id[i] for i in request.creature_ids]
+    if any(not r['active'] for r in selected):
+        raise HTTPException(422, 'Inactive creature')
     arenas = arenas_for(selected)
     if not arenas:
         raise HTTPException(422, 'These creatures do not share a suitable habitat')
