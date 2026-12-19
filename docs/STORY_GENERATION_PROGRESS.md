@@ -1,27 +1,39 @@
 # Battle library progress
 
-Repository checkpoint after batch 001. Local parent edits may differ. Use `python -m scripts.battles status` for deployed counts.
+Through batch 002. The user approved the original 50 as the writing benchmark. Their JSON review fields remain unchanged. All 100 additional stories await parent review. No narration generated.
 
 | Measure | Count |
 |---|---:|
 | Required | 9,700 |
-| Written and structurally valid | 50 |
-| Missing | 9,650 |
+| Written and structurally valid | 150 |
+| Missing | 9,550 |
 | Invalid | 0 |
-| Approved | 0 |
-| Pending review | 50 |
-| Rejected or flagged for replacement | 0 |
+| Approved by user | 50 |
+| Pending parent review | 100 |
+| Approved in JSON | 0 |
+| Pending in JSON | 150 |
 | Audio generated | 0 |
+| Terrestrial | 100 / 7,800 |
+| Aquatic | 50 / 1,900 |
+| Complete matchups | 15 |
+| Partial matchups | 0 |
+| Untouched matchups | 955 |
 
-**Paused for review.** Next file after explicit authorization is `002.json`. Prioritize the four missing Mosasaurus vs Megalodon stories (4–5 each) and six missing Kronosaurus vs Liopleurodon stories (3–5 each), then take the first 40 other missing slots in manifest order. Recheck IDs before writing.
+The required IDs in `manifest.json` stay fixed. The companion `coverage.json` maps each completed batch to its occupied IDs. Repository counts exclude any separate deployment edits. Compare exports before writing. The validator found no duplicates or similarity warnings. Mean length is 53.98 words. Delivery and timing still need listening tests.
 
-| Batch 001 matchup | Variations per winner |
-|---|---:|
-| Tyrannosaurus vs Spinosaurus | 5 |
-| Allosaurus vs Ankylosaurus | 5 |
-| Triceratops vs Velociraptor | 5 |
-| Great white shark vs Tiger shark | 5 |
-| Mosasaurus vs Megalodon | 3 |
-| Kronosaurus vs Liopleurodon | 2 |
+## Next generation run
 
-No real narration has been generated or timed. Parents still need to assess listening time, combat intensity, factual plausibility and variation.
+Read AGENTS.md and docs/STORY_WRITING_GUIDE.md. Compare the required manifest with coverage and the actual batch files. Run `.venv/bin/python -m scripts.battles missing`. Write `003.json` with all five variations per winner for each pair below, skipping occupied slots. Keep batch 001 unchanged, use pending review, and generate no audio.
+
+- 1-3 · Tyrannosaurus Rex vs Stegosaurus
+- 1-11 · Tyrannosaurus Rex vs Velociraptor
+- 2-13 · Triceratops vs Spinosaurus
+- 7-98 · Ankylosaurus vs Giganotosaurus
+- 16-24 · Carnotaurus vs Therizinosaurus
+- 3-11 · Stegosaurus vs Velociraptor
+- 7-13 · Ankylosaurus vs Spinosaurus
+- 113-166 · Tiger Shark vs Megalodon
+- 153-154 · Mosasaurus vs Tylosaurus
+- 111-115 · Great White Shark vs Bull Shark
+
+Run `.venv/bin/python -m scripts.battles validate` against all batches. Review anatomy, cause and effect, spoken rhythm and repeated sequences. Refresh coverage and this tracker before committing each batch.
