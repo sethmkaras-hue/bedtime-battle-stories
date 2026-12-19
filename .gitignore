@@ -24,3 +24,4 @@ data/creature_images/
 
 data/chapter_audio/
 *.chapter-worker.lock
+data/battle_audio/

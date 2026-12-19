@@ -306,7 +306,7 @@ function creatureCard(c, selectable) {
 window.refreshCreatureLibrary = async () => {
   const rows = await api("/api/creatures");
   if (category && library.length) {
-    library = rows.filter(c => category === "ocean" ? ["shark", "marine_reptile"].includes(c.category) : c.category === category);
+    library = rows.filter(c=>c.active !== false).filter(c => category === "ocean" ? ["shark", "marine_reptile"].includes(c.category) : c.category === category);
     render();
   }
   if (encyclopediaLibrary.length) {
@@ -319,11 +319,13 @@ async function choose(value) {
   const rows = await api(
     value === "ocean" ? "/api/creatures" : "/api/creatures?category=" + value,
   );
+  if (rows.some(c => c.battle_environment) && ["marine_reptile","shark"].includes(value)) return choose("ocean");
   category = value;
   library =
     value === "ocean"
       ? rows.filter((c) => ["shark", "marine_reptile"].includes(c.category))
       : rows;
+  library = library.filter(c => c.active !== false);
   selected = [];
   $("search").value = "";
   $("browse-group").value = "all";
@@ -368,7 +370,7 @@ async function createTournament(ids = selected) {
 $("next").onclick = guarded(() => createTournament());
 $("surprise").onclick = guarded(async () => {
   const all = await api("/api/creatures");
-  const valid = ["dinosaur", "shark", "marine_reptile"].filter(
+  const valid = all.some(c=>c.battle_environment) ? ["dinosaur","ocean"] : ["dinosaur", "shark", "marine_reptile"].filter(
     (cat) => all.filter((c) => c.category === cat).length >= 8,
   );
   if (!valid.length)
@@ -856,6 +858,10 @@ $("benchmark").onclick = guarded(async () => {
 async function restore() {
   try {
     const cfg = await api("/api/config");
+    if (cfg.curated) {
+      for (const key of ["shark", "marine_reptile"]) document.querySelector(`[data-category="${key}"]`).hidden = true;
+      document.querySelector('[data-category="ocean"] strong').textContent = "Aquatic Battles";
+    }
     $("sample").hidden = !cfg.sample_data;
     const stored = JSON.parse(
       sessionStorage.getItem("bedtimeTournament") || "null",

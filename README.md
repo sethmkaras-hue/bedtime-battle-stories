@@ -181,3 +181,7 @@ New tournaments contain seven persistent chapters. An optional WANT choice guara
 Settings → Grown-up controls uses the existing parent passphrase for server story settings, confirmed chapter regeneration, archived chapter versions and Creature Images. Search one creature, compare source candidates, choose a replacement, or restore an earlier picture. No full-library image import or automatic image regeneration runs. Existing image provenance and importer access/rights configuration are preserved.
 
 See [this update’s Ubuntu migration/restart and iPhone checks](docs/SHORT_BATTLES.md) and the [underlying chapter architecture](docs/INTERACTIVE_CHAPTERS.md). The application still uses one local TTS worker, CPU-only inference and no new paid service.
+
+## Pregenerated battles
+
+Run the [one-time roster activation and import](docs/STORY_WRITING_GUIDE.md#deployment) on the target catalog database to enable the 60-creature tournament pool and load the 50 sample scripts. Until import, existing catalogs keep their original selection behavior. Unlock grown-up controls to open **Battle Library**. The samples await parent review. Live chapters still use the existing generator.

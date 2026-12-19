@@ -1,0 +1,102 @@
+{
+  "$defs": {
+    "Story": {
+      "additionalProperties": false,
+      "properties": {
+        "story_id": {
+          "title": "Story Id",
+          "type": "string"
+        },
+        "matchup_id": {
+          "title": "Matchup Id",
+          "type": "string"
+        },
+        "first_id": {
+          "title": "First Id",
+          "type": "integer"
+        },
+        "second_id": {
+          "title": "Second Id",
+          "type": "integer"
+        },
+        "winner_id": {
+          "title": "Winner Id",
+          "type": "integer"
+        },
+        "loser_id": {
+          "title": "Loser Id",
+          "type": "integer"
+        },
+        "environment": {
+          "enum": [
+            "terrestrial",
+            "aquatic"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "variation": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Variation",
+          "type": "integer"
+        },
+        "text": {
+          "maxLength": 1500,
+          "title": "Text",
+          "type": "string"
+        },
+        "word_count": {
+          "maximum": 65,
+          "minimum": 50,
+          "title": "Word Count",
+          "type": "integer"
+        },
+        "intensity": {
+          "enum": [
+            "moderate",
+            "strong"
+          ],
+          "title": "Intensity",
+          "type": "string"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "review": {
+          "enum": [
+            "pending",
+            "approved",
+            "rejected",
+            "replace"
+          ],
+          "title": "Review",
+          "type": "string"
+        }
+      },
+      "required": [
+        "story_id",
+        "matchup_id",
+        "first_id",
+        "second_id",
+        "winner_id",
+        "loser_id",
+        "environment",
+        "variation",
+        "text",
+        "word_count",
+        "intensity",
+        "version",
+        "review"
+      ],
+      "title": "Story",
+      "type": "object"
+    }
+  },
+  "items": {
+    "$ref": "#/$defs/Story"
+  },
+  "type": "array"
+}

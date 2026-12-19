@@ -169,6 +169,10 @@ def create(db, creatures, ids, seed, shuffle, request_key):
         raise ValueError("Choose eight distinct available creatures")
     selected = [creatures[i] for i in ids]
     arenas = arenas_for(selected)
+    if any(c.get("active") is False for c in selected) or (
+        not arenas and any(c.get("battle_environment") for c in selected)
+    ):
+        raise ValueError("Choose active creatures from one battle environment")
     if any(not HABITAT_ARENAS.get(c.get("habitat")) for c in selected):
         raise ValueError("Choose creatures with known safe habitats")
     if shuffle:

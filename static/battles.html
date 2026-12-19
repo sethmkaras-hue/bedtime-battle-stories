@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battle Library · Grown-up controls</title>
+<style>
+*{box-sizing:border-box}body{margin:2rem auto;padding:0 1rem;max-width:58rem;background:#101d33;color:#fff6df;font:17px/1.55 system-ui}
+a,output{color:#8eedd7}header,article{background:#1b304e;border-radius:20px;padding:1rem;margin:1rem 0}h1,h2{margin:.3rem 0}
+button,input,select,textarea{font:inherit;border:0;border-radius:10px;padding:.6rem;min-height:44px;max-width:100%;margin:.25rem 0}
+button{background:#ffdb93;color:#19213b;font-weight:bold;cursor:pointer}button:disabled{opacity:.55}
+textarea{display:block;width:100%;background:#fffbf3;color:#102340}label{display:grid;flex:1;min-width:min(17rem,100%)}
+div,nav{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}output{display:block;white-space:pre-wrap}audio{max-width:100%}
+</style>
+<a href="/">← Back to adventures</a>
+<h1>Battle Library</h1>
+<output id="message" role="status">Checking grown-up access…</output>
+<main hidden>
+<header>
+<p id="progress"></p>
+<div>
+<label>Creature<select id="creature"><option value="">All creatures</option></select></label>
+<label>Winner<select id="winner"><option value="">Either winner</option></select></label>
+<label>Matchup<select id="pair"><option value="">All matchups</option></select></label>
+<label>Review<select id="review"><option value="">All written stories</option><option>pending</option><option>approved</option><option>rejected</option><option>replace</option><option>missing</option></select></label>
+</div>
+<nav><button id="export">Export this page</button><label>Import batch<input id="upload" type="file" accept=".json"></label></nav>
+</header>
+<nav><button id="prev">Previous</button><span id="count"></span><button id="next">Next</button></nav>
+<section id="stories"></section>
+</main>
+<script type="module" src="/static/battles.js"></script>
+</html>
