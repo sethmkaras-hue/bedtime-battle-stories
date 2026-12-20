@@ -1838,5 +1838,40 @@
       "aquatic-154-159-w159-v4",
       "aquatic-154-159-w159-v5"
     ]
+  },
+  {
+    "batch": "019.json",
+    "stories": [
+      "terrestrial-1-18-w1-v1",
+      "terrestrial-1-18-w1-v2",
+      "terrestrial-1-18-w1-v3",
+      "terrestrial-1-18-w1-v4",
+      "terrestrial-1-18-w1-v5",
+      "terrestrial-1-18-w18-v1",
+      "terrestrial-1-18-w18-v2",
+      "terrestrial-1-18-w18-v3",
+      "terrestrial-1-18-w18-v4",
+      "terrestrial-1-18-w18-v5",
+      "terrestrial-2-58-w2-v1",
+      "terrestrial-2-58-w2-v2",
+      "terrestrial-2-58-w2-v3",
+      "terrestrial-2-58-w2-v4",
+      "terrestrial-2-58-w2-v5",
+      "terrestrial-2-58-w58-v1",
+      "terrestrial-2-58-w58-v2",
+      "terrestrial-2-58-w58-v3",
+      "terrestrial-2-58-w58-v4",
+      "terrestrial-2-58-w58-v5",
+      "terrestrial-3-25-w3-v1",
+      "terrestrial-3-25-w3-v2",
+      "terrestrial-3-25-w3-v3",
+      "terrestrial-3-25-w3-v4",
+      "terrestrial-3-25-w3-v5",
+      "terrestrial-3-25-w25-v1",
+      "terrestrial-3-25-w25-v2",
+      "terrestrial-3-25-w25-v3",
+      "terrestrial-3-25-w25-v4",
+      "terrestrial-3-25-w25-v5"
+    ]
   }
 ]
