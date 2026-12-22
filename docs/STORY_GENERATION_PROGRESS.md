@@ -19,7 +19,7 @@ Through batch 030. The user approved the original 50 as the writing benchmark. T
 | Partial matchups | 0 |
 | Untouched matchups | 675 |
 
-The required IDs in `manifest.json` stay fixed. The companion `coverage.json` maps each completed batch to its occupied IDs. Repository counts exclude any separate deployment edits. Compare exports before writing. The validator found no duplicates or similarity warnings. Mean length is 55.32 words. Delivery and timing still need listening tests.
+The required IDs in `manifest.json` stay fixed. The companion `coverage.json` maps each completed batch to its occupied IDs. Repository counts exclude any separate deployment edits. Compare exports before writing. The validator found no duplicates or similarity warnings. Mean length is 55.33 words. Delivery and timing still need listening tests.
 
 ## Next generation run
 
