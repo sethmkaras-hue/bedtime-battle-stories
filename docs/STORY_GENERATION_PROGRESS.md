@@ -1,41 +1,41 @@
 # Battle library progress
 
-Through batch 055. The user approved the original 50 as the writing benchmark. Their JSON review fields remain unchanged. All 5,400 additional stories await parent review. No narration generated.
+Through batch 056. The user approved the original 50 as the writing benchmark. Their JSON review fields remain unchanged. All 5,500 additional stories await parent review. No narration generated.
 
 | Measure | Count |
 |---|---:|
 | Required | 9,700 |
-| Written and structurally valid | 5,450 |
-| Missing | 4,250 |
+| Written and structurally valid | 5,550 |
+| Missing | 4,150 |
 | Invalid | 0 |
 | Approved by user | 50 |
-| Pending parent review | 5,400 |
+| Pending parent review | 5,500 |
 | Approved in JSON | 0 |
-| Pending in JSON | 5,450 |
+| Pending in JSON | 5,550 |
 | Audio generated | 0 |
-| Terrestrial | 3810 / 7,800 |
-| Aquatic | 1640 / 1,900 |
-| Complete matchups | 545 |
+| Terrestrial | 3880 / 7,800 |
+| Aquatic | 1670 / 1,900 |
+| Complete matchups | 555 |
 | Partial matchups | 0 |
-| Untouched matchups | 425 |
+| Untouched matchups | 415 |
 
-The required IDs in `manifest.json` stay fixed. The companion `coverage.json` maps each completed batch to its occupied IDs. Repository counts exclude any separate deployment edits. Compare exports before writing. The validator found no duplicates or similarity warnings. Mean length is 55.03 words. Delivery and timing still need listening tests.
+The required IDs in `manifest.json` stay fixed. The companion `coverage.json` maps each completed batch to its occupied IDs. Repository counts exclude any separate deployment edits. Compare exports before writing. The validator found no duplicates or similarity warnings. Mean length is 55.00 words. Delivery and timing still need listening tests.
 
 ## Next generation run
 
-The current request spans batches 012–061 (5,000 new stories). Completed 44 of 50 batches and 4,400 new stories. Remaining in this run: 600 stories. Resume at batch 056, with no audio or automatic approvals.
+The current request spans batches 012–061 (5,000 new stories). Completed 45 of 50 batches and 4,500 new stories. Remaining in this run: 500 stories. Resume at batch 057, with no audio or automatic approvals.
 
-Read AGENTS.md and docs/STORY_WRITING_GUIDE.md. Compare the required manifest with coverage and the actual batch files. Run `.venv/bin/python -m scripts.battles missing`. Write `056.json` with all five variations per winner for each pair below, skipping occupied slots. Keep batch 001 unchanged, use pending review, and generate no audio.
+Read AGENTS.md and docs/STORY_WRITING_GUIDE.md. Compare the required manifest with coverage and the actual batch files. Run `.venv/bin/python -m scripts.battles missing`. Write `057.json` with all five variations per winner for each pair below, skipping occupied slots. Keep batch 001 unchanged, use pending review, and generate no audio.
 
-- 4-97 · Allosaurus vs Suchomimus
-- 5-58 · Diplodocus vs Kentrosaurus
-- 6-44 · Brachiosaurus vs Maiasaura
-- 8-72 · Parasaurolophus vs Argentinosaurus
-- 9-40 · Apatosaurus vs Corythosaurus
-- 10-39 · Brontosaurus vs Edmontosaurus
-- 12-74 · Deinonychus vs Dreadnoughtus
-- 131-159 · Blacktip Reef Shark vs Liopleurodon
-- 135-155 · Lemon Shark vs Plesiosaurus
-- 142-158 · Goblin Shark vs Kronosaurus
+- 4-98 · Allosaurus vs Giganotosaurus
+- 5-74 · Diplodocus vs Dreadnoughtus
+- 6-95 · Brachiosaurus vs Megalosaurus
+- 8-96 · Parasaurolophus vs Baryonyx
+- 9-96 · Apatosaurus vs Baryonyx
+- 10-40 · Brontosaurus vs Corythosaurus
+- 12-72 · Deinonychus vs Argentinosaurus
+- 131-167 · Blacktip Reef Shark vs Sawshark
+- 135-158 · Lemon Shark vs Kronosaurus
+- 142-155 · Goblin Shark vs Plesiosaurus
 
 Run `.venv/bin/python -m scripts.battles validate` against all batches. Review anatomy, cause and effect, spoken rhythm and repeated sequences. Refresh coverage and this tracker before committing each batch.
