@@ -1,41 +1,41 @@
 # Battle library progress
 
-Through batch 077. The user approved the original 50 as the writing benchmark. Their JSON review fields remain unchanged. All 7,600 additional stories await parent review. No narration generated.
+Through batch 078. The user approved the original 50 as the writing benchmark. Their JSON review fields remain unchanged. All 7,700 additional stories await parent review. No narration generated.
 
 | Measure | Count |
 |---|---:|
 | Required | 9,700 |
-| Written and structurally valid | 7,650 |
-| Missing | 2,050 |
+| Written and structurally valid | 7,750 |
+| Missing | 1,950 |
 | Invalid | 0 |
 | Approved by user | 50 |
-| Pending parent review | 7,600 |
+| Pending parent review | 7,700 |
 | Approved in JSON | 0 |
-| Pending in JSON | 7,650 |
+| Pending in JSON | 7,750 |
 | Audio generated | 0 |
-| Terrestrial | 5750 / 7,800 |
+| Terrestrial | 5850 / 7,800 |
 | Aquatic | 1900 / 1,900 |
-| Complete matchups | 765 |
+| Complete matchups | 775 |
 | Partial matchups | 0 |
-| Untouched matchups | 205 |
+| Untouched matchups | 195 |
 
-The required IDs in `manifest.json` stay fixed. The companion `coverage.json` maps each completed batch to its occupied IDs. Repository counts exclude any separate deployment edits. Compare exports before writing. The validator found no duplicates or similarity warnings. Mean length is 54.94 words. Delivery and timing still need listening tests.
+The required IDs in `manifest.json` stay fixed. The companion `coverage.json` maps each completed batch to its occupied IDs. Repository counts exclude any separate deployment edits. Compare exports before writing. The validator found no duplicates or similarity warnings. Mean length is 54.91 words. Delivery and timing still need listening tests.
 
 ## Completed expansion and future priorities
 
-Batches 012–061 completed the previous 5,000 stories. Batches 062–066 added 500 stories and finished aquatic coverage. Batches 067–071 added 500 terrestrial stories. Batches 072–076 added 500 more. Batch 077 added 100 terrestrial stories. Next available batch is 078. No audio or automatic approvals.
+Batches 012–061 completed the previous 5,000 stories. Batches 062–066 added 500 stories and finished aquatic coverage. Batches 067–071 added 500 terrestrial stories. Batches 072–076 added 500 more. Batches 077–078 added 200 terrestrial stories. Next available batch is 079. No audio or automatic approvals.
 
-Read AGENTS.md and docs/STORY_WRITING_GUIDE.md. Compare the required manifest with coverage and the actual batch files. Run `.venv/bin/python -m scripts.battles missing`. Write `078.json` with all five variations per winner for each pair below, skipping occupied slots. Keep batch 001 unchanged, use pending review, and generate no audio.
+Read AGENTS.md and docs/STORY_WRITING_GUIDE.md. Compare the required manifest with coverage and the actual batch files. Run `.venv/bin/python -m scripts.battles missing`. Write `079.json` with all five variations per winner for each pair below, skipping occupied slots. Keep batch 001 unchanged, use pending review, and generate no audio.
 
-- 10-100 · Brontosaurus vs Acrocanthosaurus
-- 14-74 · Iguanodon vs Dreadnoughtus
-- 18-165 · Dilophosaurus vs Troodon
-- 20-96 · Compsognathus vs Baryonyx
-- 25-102 · Oviraptor vs Tarbosaurus
-- 27-97 · Protoceratops vs Suchomimus
-- 39-74 · Edmontosaurus vs Dreadnoughtus
-- 44-74 · Maiasaura vs Dreadnoughtus
-- 72-103 · Argentinosaurus vs Albertosaurus
-- 9-103 · Apatosaurus vs Albertosaurus
+- 103-107 · Albertosaurus vs Utahraptor
+- 15-39 · Pachycephalosaurus vs Edmontosaurus
+- 18-97 · Dilophosaurus vs Suchomimus
+- 21-58 · Gallimimus vs Kentrosaurus
+- 25-99 · Oviraptor vs Carcharodontosaurus
+- 29-95 · Styracosaurus vs Megalosaurus
+- 40-74 · Corythosaurus vs Dreadnoughtus
+- 58-72 · Kentrosaurus vs Argentinosaurus
+- 74-165 · Dreadnoughtus vs Troodon
+- 95-97 · Megalosaurus vs Suchomimus
 
 Run `.venv/bin/python -m scripts.battles validate` against all batches. Review anatomy, cause and effect, spoken rhythm and repeated sequences. Refresh coverage and this tracker before committing each batch.
