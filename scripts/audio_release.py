@@ -130,7 +130,11 @@ def checkout(work):
     run("git", "push", "origin", "HEAD", cwd=repo)
     metadata_files(repo)
     probe = work / "profile.sha256"
-    if not (repo / "audio_manifest.json").exists():
+    if (
+        not (work / "verified" / probe.name).exists()
+        or not probe.exists()
+        or digest(work / "verified" / probe.name) != digest(probe)
+    ):
         from scripts.production_audio import PROFILE_SHA
 
         probe.write_text(PROFILE_SHA + "  george-storytelling-v1.json\n")
@@ -323,6 +327,15 @@ def main(args):
     if remote:
         assets = releases()
         for tag, report in reports.items():
+            if not report["verified"]:
+                # Metadata may have reached GitHub before release storage was enabled.
+                # Require the exact original ZIP. Never count or regenerate these IDs.
+                if not (work / (tag + ".zip")).is_file():
+                    raise FileNotFoundError(
+                        f"Restore {tag}.zip from the checkpoint backup"
+                    )
+                publish(remote, work, rows, reports, tag)
+                continue
             asset = assets.get(tag, {}).get(report["asset"])
             if (
                 not asset

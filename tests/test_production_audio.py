@@ -183,3 +183,24 @@ def test_range_resume(tmp_path, monkeypatch):
     monkeypatch.setattr(sync.subprocess, "run", resume)
     assert sync.fetch(tmp_path, tag, report).read_bytes() == data
     assert sync.fetch(tmp_path, tag, report).read_bytes() == data
+
+
+def test_resume_remote_pending_metadata(tmp_path, monkeypatch, story):
+    from argparse import Namespace
+
+    remote = tmp_path / "metadata"
+    remote.mkdir()
+    rows = release.blank({story.story_id: story})
+    report = dict(verified=False, bytes=3, asset="batch_001.zip", sha256=prod.sha(b"zip"))
+    release.summarize(remote, rows, {"batch_001": report}, "batch_001")
+    monkeypatch.setattr(release, "library", lambda: {story.story_id: story})
+    monkeypatch.setattr(release, "checkout", lambda work: remote)
+    monkeypatch.setattr(release, "releases", lambda: {})
+    args = Namespace(work=tmp_path, stage_only=False, publish_only=True)
+    with pytest.raises(FileNotFoundError, match="Restore batch_001"):
+        release.main(args)
+    (tmp_path / report["asset"]).write_bytes(b"zip")
+    calls = []
+    monkeypatch.setattr(release, "publish", lambda *a: calls.append(a[-1]))
+    release.main(args)
+    assert calls == ["batch_001"]
