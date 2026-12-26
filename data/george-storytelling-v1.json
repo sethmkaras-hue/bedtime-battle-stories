@@ -1,0 +1,12 @@
+{
+  "voice": "bm_george",
+  "speed": {"opening": 0.90, "action": 0.91, "resolution": 0.87, "winner": 0.89},
+  "pause_ms": {"opening": 300, "exclamation": 380, "action": 250, "before_resolution": 285, "before_winner": 460},
+  "audio": {
+    "sample_rate": 24000, "threshold": 0.006, "guard_ms": 35, "fade_ms": 20,
+    "lead_ms": 100, "tail_ms": 250, "lufs": -18, "true_peak": -2, "range": 9, "kbps": 128
+  },
+  "spoken": {"T. rex": "Tee Rex", "Spinosaurus": "Spine-oh-saurus"},
+  "ipa": {"Parasaurolophus": "pˌaɹəsɔːɹˈɒləfəs", "Therizinosaurus": "θˌɛɹɪzɪnəʊsˈɔːɹəs"},
+  "comma_after": ["drinking", "free", "one step", "a fold of skin", "across the frill", "rolled free", "a startled trumpet", "with a jerk"]
+}
