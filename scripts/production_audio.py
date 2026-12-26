@@ -12,7 +12,7 @@ from app.battles import Batch, PROFILES, ROOT, SLOTS, audit
 
 VERSION = "george-storytelling-v1"
 VOICE = "bm_george"
-REPO = "sethmkaras-hue/bedtime-battle-audio"
+REPO = "sethmkaras-hue/bedtime-stories-audio"
 MODEL = {
     "model.onnx": "b40f62b166ac8164b0627ef48a0b358eda0985e272fb03ef5252e7206305da11",
     "tokens.txt": "6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425",

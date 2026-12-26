@@ -1,6 +1,6 @@
 # George v1 production
 
-Use the approved profile and renderer from d32af07 unchanged. Run the producer in the Codex workspace, never as part of app startup. The storage account needs Contents read/write for the private sethmkaras-hue/bedtime-battle-audio repository initialized with a README. Authenticate Git and gh with the authorized account. Use a single publisher and a dedicated checkout. Never put the work directory inside the app checkout.
+Use the approved profile and renderer from d32af07 unchanged. Run the producer in the Codex workspace, never as part of app startup. The storage account needs Contents read/write for the private sethmkaras-hue/bedtime-stories-audio repository initialized with a README. Authenticate Git and gh with the authorized account. Use a single publisher and a dedicated checkout. Never put the work directory inside the app checkout.
 
 ## Resume in Codex
 
