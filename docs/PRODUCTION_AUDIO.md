@@ -38,3 +38,5 @@ systemctl --user daemon-reload
 systemctl --user enable --now bedtime-audio-sync.timer
 journalctl --user -u bedtime-audio-sync.service
 ```
+
+If GitHub CLI works for metadata but the release upload host rejects its credentials, configure BBS_RELEASE_TOKEN as a Cloud network secret for HTTPS POST to uploads.github.com. Use a fine-grained token restricted to bedtime-stories-audio with Contents read/write. The uploader sends that secret only to the fixed asset endpoint and refuses redirects. Keep gh authenticated separately for repository operations and download verification. Never paste credentials into chat or commit them.

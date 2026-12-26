@@ -126,7 +126,7 @@ def test_sync_and_playback(tmp_path, story, monkeypatch):
         size=3,
         audio_sha256=prod.sha(b"mp3"),
         duration=20,
-        generated_at="t"
+        generated_at="t",
     )
     archive = tmp_path / "archive.zip"
     with ZipFile(archive, "w") as z:
@@ -191,7 +191,9 @@ def test_resume_remote_pending_metadata(tmp_path, monkeypatch, story):
     remote = tmp_path / "metadata"
     remote.mkdir()
     rows = release.blank({story.story_id: story})
-    report = dict(verified=False, bytes=3, asset="batch_001.zip", sha256=prod.sha(b"zip"))
+    report = dict(
+        verified=False, bytes=3, asset="batch_001.zip", sha256=prod.sha(b"zip")
+    )
     release.summarize(remote, rows, {"batch_001": report}, "batch_001")
     monkeypatch.setattr(release, "library", lambda: {story.story_id: story})
     monkeypatch.setattr(release, "checkout", lambda work: remote)
@@ -204,3 +206,32 @@ def test_resume_remote_pending_metadata(tmp_path, monkeypatch, story):
     monkeypatch.setattr(release, "publish", lambda *a: calls.append(a[-1]))
     release.main(args)
     assert calls == ["batch_001"]
+
+
+def test_scoped_upload(tmp_path, monkeypatch):
+    import httpx
+
+    source = tmp_path / "profile.sha256"
+    source.write_bytes(b"probe")
+    monkeypatch.setenv("BBS_RELEASE_TOKEN", "test-only")
+    monkeypatch.setattr(release, "releases", lambda: {"probe": {}})
+
+    def api(*args):
+        if args[1] == "api":
+            return "123"
+        assert args[1:3] == ("release", "download")
+        (tmp_path / "verified" / source.name).write_bytes(b"probe")
+
+    def post(url, **kwargs):
+        assert (
+            url
+            == f"https://uploads.github.com/repos/{release.REPO}/releases/123/assets"
+        )
+        assert kwargs["headers"]["Authorization"] == "Bearer test-only"
+        assert kwargs["follow_redirects"] is False
+        assert kwargs["content"].read() == b"probe"
+        return httpx.Response(201, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(release, "run", api)
+    monkeypatch.setattr(httpx, "post", post)
+    release.upload("probe", source, tmp_path / "verified")

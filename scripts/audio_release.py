@@ -3,6 +3,7 @@
 import argparse
 import fcntl
 import json
+import os
 import re
 import subprocess
 from concurrent.futures import ProcessPoolExecutor
@@ -69,7 +70,30 @@ def upload(tag, path, verify_dir):
             "George v1 narration metadata and checksums are in the repository.",
         )
     if path.name not in assets.get(tag, {}):
-        run("gh", "release", "upload", tag, path, "-R", REPO)
+        token = os.environ.get("BBS_RELEASE_TOKEN")
+        if token:
+            # Send this credential only to the fixed GitHub upload origin.
+            import httpx
+
+            release_id = int(
+                run("gh", "api", f"repos/{REPO}/releases/tags/{tag}", "--jq", ".id")
+            )
+            with path.open("rb") as stream:
+                response = httpx.post(
+                    f"https://uploads.github.com/repos/{REPO}/releases/{release_id}/assets",
+                    params={"name": path.name},
+                    headers={
+                        "Authorization": f"Bearer {token}",
+                        "Content-Type": "application/octet-stream",
+                        "Content-Length": str(path.stat().st_size),
+                    },
+                    content=stream,
+                    follow_redirects=False,
+                    timeout=180,
+                )
+            response.raise_for_status()
+        else:
+            run("gh", "release", "upload", tag, path, "-R", REPO)
     verify_dir.mkdir(exist_ok=True)
     run(
         "gh",
