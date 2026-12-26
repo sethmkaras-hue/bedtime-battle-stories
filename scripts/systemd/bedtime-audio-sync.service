@@ -1,0 +1,11 @@
+[Unit]
+Description=Verify and cache private Bedtime Battle narration
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/bedtime-battle-stories
+EnvironmentFile=-%h/.config/bedtime-battle-stories/server.env
+ExecStart=%h/bedtime-battle-stories/.venv/bin/python -m scripts.sync_recordings
+UMask=0077
+NoNewPrivileges=true

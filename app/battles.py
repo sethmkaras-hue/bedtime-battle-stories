@@ -193,7 +193,7 @@ def save(c, records, manual=False):
     return warnings
 
 
-def reserve(c, left, right, winner):
+def reserve(c, left, right, winner, engine=None):
     """Within the caller's write transaction, rotate approved stories with ready narration."""
     ids = dict(c.execute("SELECT local_id,reference_id FROM battle_roster"))
     if left not in ids or right not in ids or winner not in (left, right):
@@ -204,8 +204,8 @@ def reserve(c, left, right, winner):
         """SELECT s.document FROM battle_scripts s LEFT JOIN battle_usage u ON s.id=u.id
     JOIN battle_audio a ON a.story_id=s.id AND a.version=json_extract(document,'$.version')
     WHERE s.id GLOB ? AND json_extract(document,'$.review')='approved' AND a.status='ready' AND a.path IS NOT NULL
-    ORDER BY coalesce(u.last_used,0),s.id LIMIT 1""",
-        (prefix + "[1-5]",),
+    AND (? IS NULL OR a.engine=?) ORDER BY coalesce(u.last_used,0),s.id LIMIT 1""",
+        (prefix + "[1-5]", engine, engine),
     ).fetchone()
     if row:
         story = Story.model_validate_json(row[0])

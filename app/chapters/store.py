@@ -397,6 +397,9 @@ def begin(
                 "INSERT INTO story_chapters(battle_id,status,settings,created,updated) VALUES(?,'pending',?,?,?)",
                 (bid, json.dumps(prefs), now(), now()),
             )
+            from app.recordings import prepare
+            if prepare(conn, bid, left, right, prefs):
+                return bid
         if chapter and chapter["status"] == "failed":
             previous_settings = json.loads(chapter["settings"])
             previous_settings.update(

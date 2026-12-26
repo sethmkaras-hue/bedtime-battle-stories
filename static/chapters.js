@@ -113,12 +113,19 @@ window.PersistentChapters = (() => {
     $("retry-chapter").hidden=data.status!=="failed";
     if (data.audio?.url && data.status==="ready") {
       audio.stop();audio.text=text;audio.browser=false;audio.prefs={...settings.get(),narrationRate:1};
+      audio.audio.preload="auto";
       audio.audio.src=data.audio.url;audio.audio.load();$("story-rate").value="1";
-      $("audio-status").textContent=`Ready · ${Math.round(data.audio.actual_seconds)} seconds`+
+      if(data.audio.prerecorded) {
+        const src=audio.audio.src;
+        audio.audio.addEventListener("error",()=>{
+          if(audio.audio.src===src) $("audio-status").textContent="Recording unavailable. Read along instead.";
+        },{once:true});
+      }
+      $("audio-status").textContent=data.audio.prerecorded ? "Prerecorded story ready" : `Recording unavailable · Ready · ${Math.round(data.audio.actual_seconds)} seconds`+
         (data.audio.timing_met?"":" · the closest natural narration timing");
     } else {
       await audio.prepare(text,{...settings.get(),narrationProvider:"browser"});
-      $("audio-status").textContent="Local narration is resting. Read along or use your device voice; timing is not measured.";
+      $("audio-status").textContent="Recording unavailable. Local narration is resting. Read along or use your device voice; timing is not measured.";
     }
     if (settings.get().autoNarration) audio.play();
   }

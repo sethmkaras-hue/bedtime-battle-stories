@@ -458,3 +458,19 @@ def save_desired(tid: str, bid: str, body: Desire, request: Request):
     write(request)
     call(store.save_desire, db(), tid, bid, body.desired_winner_id)
     return chapter(tid, bid)
+
+
+@router.get("/recordings/{bid}")
+def recording(bid: str):
+    from app.recordings import lookup
+
+    with store.connection(db()) as conn:
+        row = conn.execute("SELECT settings,narrative FROM story_chapters WHERE battle_id=? AND status='ready'", (bid,)).fetchone()
+        if row and row[1]:
+            key = json.loads(row[0]).get("recording_id")
+            data = json.loads(row[1])
+            if key:
+                result = lookup(conn, key, " ".join([*data["paragraphs"], data["ending"]]))
+                if result:
+                    return FileResponse(result[0], media_type="audio/mpeg", headers={"Cache-Control": "private, no-store"})
+    raise HTTPException(404, "Recording unavailable")
