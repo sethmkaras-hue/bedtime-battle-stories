@@ -402,7 +402,13 @@ def main(args):
         else [k for k in rows if rows[k]["status"] not in ("complete", "staged")]
     )
     folder = work / "stage"
-    targets.sort(key=lambda k: not (folder / (k + ".json")).exists())
+    # Prefer recovered receipts, then untouched IDs, then previous failures.
+    targets.sort(
+        key=lambda k: (
+            not (folder / (k + ".json")).exists(),
+            rows[k]["status"] == "failed",
+        )
+    )
     with ProcessPoolExecutor(args.workers) as pool:
         while targets:
             batch = f"batch_{len(reports)+1:03}"
@@ -412,14 +418,21 @@ def main(args):
             summarize(local, rows, reports, batch)
             tasks = [(folder, args.models, stories[k]) for k in keys]
             records = {}
-            for r in pool.map(generate, tasks):
-                key = r["story_id"]
-                print(batch, key, r["status"], flush=True)
-                if r["status"] == "failed":
-                    if rows[key]["status"] != "complete":
-                        rows[key] = r
-                else:
-                    records[key] = dict(r, batch=batch, release=None)
+            while tasks:
+                for r in pool.map(generate, tasks):
+                    key = r["story_id"]
+                    print(batch, key, r["status"], flush=True)
+                    if r["status"] == "failed":
+                        if rows[key]["status"] != "complete":
+                            rows[key] = r
+                    else:
+                        records[key] = dict(r, batch=batch, release=None)
+                missing = len(keys) - len(records)
+                if not missing or not targets:
+                    break
+                # Leave exhausted retries flagged and fill from the unprocessed queue.
+                tasks = [(folder, args.models, stories[k]) for k in targets[:missing]]
+                targets = targets[missing:]
             if not records:
                 summarize(local, rows, reports, batch)
                 raise ValueError("Review failed recordings")
