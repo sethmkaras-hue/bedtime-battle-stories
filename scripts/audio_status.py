@@ -97,6 +97,8 @@ Technical validation cannot establish pronunciation or performance quality.
         return
     (work / "GENERATION_STATUS.md").write_text(content)
     # Avoid the publisher's package and commit window.
+    if git(repo, "rev-parse", "HEAD") != git(repo, "rev-parse", "origin/main"):
+        return
     if len(partial) >= 10 or git(repo, "status", "--porcelain"):
         return
     tmp = work / "status.tmp"
