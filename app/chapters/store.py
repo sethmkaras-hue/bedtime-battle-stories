@@ -397,6 +397,11 @@ def begin(
                 "INSERT INTO story_chapters(battle_id,status,settings,created,updated) VALUES(?,'pending',?,?,?)",
                 (bid, json.dumps(prefs), now(), now()),
             )
+        from app import recordings
+        if recordings.production():
+            if not chapter or chapter["status"] in ("failed","pending","generating"):
+                recordings.prepare(conn,bid,json.loads(chapter["settings"]) if chapter else prefs)
+            return bid
         if chapter and chapter["status"] == "failed":
             previous_settings = json.loads(chapter["settings"])
             previous_settings.update(
@@ -461,6 +466,8 @@ def state(db, tid, current_creatures=None):
             if current_creatures and cid in current_creatures:
                 latest = current_creatures[cid]
                 for key in (
+                    "pronunciation_audio",
+                    "pronunciation_audio_options",
                     "image_reference",
                     "image_variants",
                     "image_kind",

@@ -1,12 +1,17 @@
 from typing import Literal
 from pathlib import Path
 import os
-from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi import Depends, APIRouter, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .service import AudioService, QueueFull
 
-router = APIRouter(prefix='/api/audio')
+def development_only():
+    from app.recordings import production
+    if production():
+        raise HTTPException(404,"Generation disabled")
+
+router = APIRouter(prefix='/api/audio', dependencies=[Depends(development_only)])
 ROOT = Path(__file__).resolve().parents[2]
 
 

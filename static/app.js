@@ -39,7 +39,7 @@ function touch() {
   lastAction = Date.now();
 }
 function show(id) {
-  if (screen === "player" && id !== "player") audio.stop();
+  if (screen === "player" && id !== "player") { ++loadId; audio.stop(); }
   screen = id;
   screens.forEach((s) => ($(s).hidden = s !== id));
   $("back").hidden = ["welcome", "quiet"].includes(id);
@@ -167,7 +167,7 @@ function hear(c) {
     b.dataset.audioUrl = c.pronunciation_audio.url;
   else
     b.title =
-      "Tap to prepare and hear this name";
+      audio.localOnly ? "Name recording unavailable" : "Tap to prepare and hear this name";
   b.setAttribute("aria-label", "Pronounce " + c.name);
   b.innerHTML =
     '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4 5 9H2v6h3l6 5V4Z"/><path d="M15 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14" stroke-linecap="round"/></svg>';
@@ -607,6 +607,7 @@ function celebrate() {
 }
 $("play-again").onclick = guarded(() => createTournament(current.entrant_ids));
 $("new-adventure").onclick = () => {
+  audio.stop();
   current = null;
   save();
   selected = [];
@@ -671,6 +672,7 @@ const fields = {
   "reduced-motion": "reducedMotion",
 };
 function voiceOptions(kind) {
+  if(audio.localOnly)return;
   const provider = settings.get()[kind + "Provider"];
   const select = $(kind + "-voice"),
     saved = settings.get()[kind + "Voice"];
@@ -734,6 +736,7 @@ for (const [id, key] of Object.entries(fields))
   });
 $("preferences").onsubmit = (e) => e.preventDefault();
 async function cacheStats() {
+  if(audio.localOnly)return;
   try {
     const data = await api("/api/audio/cache");
     $("cache-stats").textContent =
@@ -746,6 +749,7 @@ async function cacheStats() {
   }
 }
 async function refreshProviders() {
+  if(audio.localOnly)return syncSettings();
   try {
     const data = await api("/api/audio/providers");
     providerInfo = data.providers;
@@ -858,6 +862,14 @@ $("benchmark").onclick = guarded(async () => {
 async function restore() {
   try {
     const cfg = await api("/api/config");
+    audio.localOnly=!!cfg.prerecorded;
+    if(audio.localOnly){
+      for(const id of ["narration-provider","narration-voice","pronunciation-provider","pronunciation-voice","guided-names"])
+        $(id).closest("label").hidden=true;
+      for(const id of ["preview-story","preview-name","regenerate-chapter"]) $(id).hidden=true;
+      $("cache-stats").closest("fieldset").hidden=true;
+      $("benchmark").closest("details").hidden=true;
+    }
     if (cfg.curated) {
       for (const key of ["shark", "marine_reptile"]) document.querySelector(`[data-category="${key}"]`).hidden = true;
       document.querySelector('[data-category="ocean"] strong').textContent = "Aquatic Battles";

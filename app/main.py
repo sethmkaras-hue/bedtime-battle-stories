@@ -13,7 +13,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from app.adventure import progress
-from app import battles, battle_routes
+from app import battles, battle_routes, recordings
+from types import SimpleNamespace
 from app.chapters import store as chapter_store
 from app.chapters.worker import Coordinator
 from app.chapters.routes import router as chapter_router, admin as chapter_admin_router
@@ -86,6 +87,25 @@ def ensure_database():
 @asynccontextmanager
 async def lifespan(app):
     initialize_database()
+    if recordings.production():
+        app.state.audio = SimpleNamespace(root=Path(os.getenv("BBS_AUDIO_CACHE", ROOT/"data/audio_cache")))
+        app.state.parent_auth = ParentAuth(importer_root())
+        entries = recordings.catalog()
+        with chapter_store.connection(DB) as conn:
+            approved = conn.execute("SELECT count(*) FROM battle_scripts WHERE json_extract(document,'$.review')='approved'").fetchone()[0]
+            recordings.log.info("Local playback: %s catalog entries, %s approved stories", len(entries), approved)
+            for bid, prefs, existing in conn.execute("SELECT battle_id,settings,narrative FROM story_chapters WHERE status IN ('pending','generating','failed')").fetchall():
+                if existing:
+                    conn.execute("UPDATE story_chapters SET status='ready',audio=NULL WHERE battle_id=?", (bid,))
+                else:
+                    recordings.prepare(conn,bid,json.loads(prefs))
+            conn.execute("UPDATE story_jobs SET status='ready' WHERE kind='chapter' AND status IN ('pending','generating')")
+        app.state.chapters = Coordinator(DB, None, start=os.getenv("BBS_DISABLE_CHAPTER_WORKER") != "1")
+        try:
+            yield
+        finally:
+            app.state.chapters.close()
+        return
     app.state.audio = create_service()
     app.state.parent_auth = ParentAuth(importer_root())
     app.state.chapters = Coordinator(DB, app.state.audio, start=os.environ.get("BBS_DISABLE_CHAPTER_WORKER") != "1")
@@ -125,7 +145,7 @@ def config():
     ensure_database()
     with sqlite3.connect(DB) as conn:
         curated = bool(conn.execute('SELECT 1 FROM battle_roster LIMIT 1').fetchone())
-    return {'curated': curated, 'sample_data': SAMPLE, 'catalog': CATALOG and not SAMPLE, 'idle_minutes': 5,
+    return {'prerecorded': recordings.production(), 'curated': curated, 'sample_data': SAMPLE, 'catalog': CATALOG and not SAMPLE, 'idle_minutes': 5,
             'version': '3.0', 'catalog_review': 'Reference checks pending; measurements omitted'}
 
 
@@ -229,3 +249,9 @@ class AdventureRequest(TournamentRequest):
 def adventure(request: AdventureRequest):
     state = tournament(request)
     return progress(state, request.seed, request.completed, request.realism, request.duration)
+
+@app.get("/healthz")
+def health():
+    with chapter_store.connection(DB) as conn:
+        conn.execute("SELECT 1 FROM story_tournaments LIMIT 1")
+    return {"ok": True, "recordings": len(recordings.catalog()) if recordings.production() else 0}

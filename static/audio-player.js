@@ -20,8 +20,12 @@ window.BedtimeAudio = class {
       this.pronouncing=false;
       window.speechSynthesis?.cancel();
     });
-    audio.addEventListener("ended", () => onEnded());
+    audio.addEventListener("ended", () => {if(!this.localOnly || (audio.ended && audio.hasAttribute("src")))onEnded();});
     audio.addEventListener("error", () => {
+      if(this.localOnly){
+        if(audio.hasAttribute("src"))status.textContent="Recording interrupted. Tap Play to retry, or read along.";
+        return;
+      }
       status.textContent =
         "Audio could not play. Try Replay, or choose a device voice in Settings.";
     });
@@ -31,6 +35,9 @@ window.BedtimeAudio = class {
     this.nameToken++;
     this.generating = false;
     this.audio.pause();
+    if(this.localOnly && this.audio.hasAttribute("src")){
+      this.audio.removeAttribute("src");this.audio.load();
+    }
     this.nameAudio.pause();
     this.playingNameButton?.removeAttribute("aria-busy");
     this.playingNameButton?.setAttribute("aria-pressed", "false");
@@ -69,6 +76,7 @@ window.BedtimeAudio = class {
     return data;
   }
   async prepare(text, prefs, overrides = {}) {
+    if(this.localOnly){this.stop();this.status.textContent="Read along with this saved story.";return false;}
     this.stop();
     this.text = text;
     for (const [name, replacement] of Object.entries(overrides).sort(
@@ -151,6 +159,10 @@ window.BedtimeAudio = class {
     speechSynthesis.speak(u);
   }
   async play() {
+    if(this.localOnly){
+      if(!this.audio.hasAttribute("src"))return;
+      if(this.audio.error){const time=this.audio.currentTime;this.audio.load();this.audio.currentTime=time||0;}
+    }
     if (this.generating) {
       this.status.textContent =
         "Getting your story ready… You can read along below.";
@@ -288,18 +300,19 @@ window.BedtimeAudio = class {
       }
     };
     try{
-      if(prefs.pronunciationProvider==="browser") {this.browserName(creature.name,prefs);return;}
+      if(!this.localOnly && prefs.pronunciationProvider==="browser") {this.browserName(creature.name,prefs);return;}
       const options=creature.pronunciation_audio_options||[];
       const asset=options.find(a=>a.provider===prefs.pronunciationProvider && a.voice===prefs.pronunciationVoice)||creature.pronunciation_audio||options[0];
       if(asset && /^\/api\/library\/pronunciations\/\d+\/[a-f0-9]{64}$/.test(asset.url)){
         if(await play(asset))return;
-      }else{
+      }else if(!this.localOnly){
         // Prime this same HTMLAudioElement within the tap on Safari. This tiny
         // silent UI unlock is not generated speech or a pronunciation claim.
         this.nameAudio.onerror=null;
         this.nameAudio.src=window.BedtimeNameUnlock;
         try{await this.nameAudio.play();if(alive())this.nameAudio.pause();}catch{}
       }
+      if(this.localOnly){message("Name recording unavailable.");return;}
       await new Promise(resolve=>setTimeout(resolve,120));
       if(!alive())return;
       message("Getting this name ready…");
@@ -322,6 +335,7 @@ window.BedtimeAudio = class {
       if(!await play(data.asset,true))throw Error("Playback unavailable");
     }catch{
       if(alive()){
+        if(this.localOnly){message("Name recording unavailable.");return;}
         this.browserName(creature.name,prefs);
         message("Using a device voice for this name. You can tap again if it does not start.");
       }

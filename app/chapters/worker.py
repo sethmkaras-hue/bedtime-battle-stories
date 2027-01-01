@@ -29,7 +29,7 @@ class Coordinator:
         self.audio = audio
         self.stop = threading.Event()
         self.thread = threading.Thread(
-            target=self.run, daemon=True, name="bedtime-chapters"
+            target=self.run, daemon=True, name="bedtime-images" if audio is None else "bedtime-chapters"
         )
         if start:
             self.thread.start()
@@ -63,9 +63,14 @@ class Coordinator:
     def once(self):
         with store.connection(self.db) as conn:
             conn.execute("BEGIN IMMEDIATE")
-            job = conn.execute(
-                "SELECT * FROM story_jobs WHERE status='pending' ORDER BY CASE WHEN kind='spoken_name' THEN 0 ELSE 1 END,created,id LIMIT 1"
-            ).fetchone()
+            if self.audio is None:
+                job = conn.execute(
+                    "SELECT * FROM story_jobs WHERE status='pending' AND kind IN ('image_search','image_previews','image_install') ORDER BY created,id LIMIT 1"
+                ).fetchone()
+            else:
+                job = conn.execute(
+                    "SELECT * FROM story_jobs WHERE status='pending' ORDER BY CASE WHEN kind='spoken_name' THEN 0 ELSE 1 END,created,id LIMIT 1"
+                ).fetchone()
             if not job:
                 return False
             conn.execute(

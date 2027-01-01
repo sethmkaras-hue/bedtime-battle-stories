@@ -6,7 +6,7 @@ window.PersistentChapters = (() => {
   const post = (path, body={}) => api(path, {method:"POST",headers:{"Content-Type":"application/json","X-Bedtime-Client":"app"},body:JSON.stringify(body)});
   const path = (bid) => `/api/story/tournaments/${current.id}/battles/${bid}`;
   async function create(ids) {
-    audio.stop();
+    ++loadId; audio.stop(); viewing=null;
     current = await post("/api/story/tournaments",{creature_ids:ids,shuffle:settings.get().shuffle,request_key:(globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2))});
     save();renderBracket();show("bracket");
   }
@@ -51,7 +51,9 @@ window.PersistentChapters = (() => {
     if(question==="think")return begin(id,id===null);
     preparing=true;
     try{
+      const requestId=loadId;
       const data=await post(path(viewing.bid)+"/desire",{desired_winner_id:id});
+      if(requestId!==loadId)return;
       viewing.desired=data.desired_choice;
       if(data.prediction || data.status!=="not_started"){preparing=false;return present(data);}
       if(data.predictions_enabled)ask("think");
@@ -62,11 +64,16 @@ window.PersistentChapters = (() => {
   async function open(bid) {
     if(!current?.id)return;
     bid=bid || current.chapter?.battle_id;if(!bid)return;
+    const requestId=++loadId;
+    audio.stop();
     remember(bid);
-    current=await api(`/api/story/tournaments/${current.id}`);save();
+    const refreshed=await api(`/api/story/tournaments/${current.id}`);
+    if(requestId!==loadId)return;
+    current=refreshed;save();
     const match=current.rounds.flatMap(r=>r.matches).find(m=>m.battle_id===bid);
     if(!match?.left || !match?.right)return;
     const data=await api(path(bid));
+    if(requestId!==loadId)return;
     viewing={bid,participants:[match.left,match.right],completed:data.completed,replay:data.completed,prediction:data.prediction,desired:data.desired_choice};
     if(!data.completed && !data.prediction){
       if(!data.desired_choice)return ask("want");
@@ -79,10 +86,12 @@ window.PersistentChapters = (() => {
     if (preparing || !viewing) return;
     preparing=true;
     try {
+      const requestId=loadId;
       const prefs=settings.get();
       const audioPrefs=(!voiceChanged && current.audio_preferences) || {provider:prefs.narrationProvider,voice:prefs.narrationVoice,speed:prefs.narrationRate};
       const data=await post(path(viewing.bid)+"/begin",{desired_winner_id:viewing.desired?.desired_winner_id ?? null,predicted_winner_id:predicted,skipped,
         audio:audioPrefs});
+      if(requestId!==loadId)return;
       voiceChanged=false;
       viewing.prediction=data.prediction;
       await present(data);
@@ -111,7 +120,24 @@ window.PersistentChapters = (() => {
     const text=[...data.narrative.paragraphs,data.narrative.ending].join("\n\n");
     $("finish").disabled=false;
     $("retry-chapter").hidden=data.status!=="failed";
-    if (data.audio?.url && data.status==="ready") {
+    if(data.prerecorded_only){
+      audio.localOnly=true;
+      const ready=!!data.audio?.prerecorded;
+      for(const control of ["play","pause","replay","story-rate"]) $(control).disabled=!ready;
+      audio.audio.hidden=!ready;
+      if(!ready){
+        $("audio-status").textContent="No recording available. Read along instead.";
+        document.querySelector(".story-book").open=true;
+        return;
+      }
+      audio.prefs={...settings.get()};
+      audio.browser=false;
+      audio.audio.preload="auto";
+      audio.audio.src=data.audio.url;
+      audio.audio.load();
+      $("story-rate").value=String(audio.prefs.narrationRate);
+      $("audio-status").textContent="Recording ready · "+Math.round(data.audio.actual_seconds)+" seconds";
+    } else if (data.audio?.url && data.status==="ready") {
       audio.stop();audio.text=text;audio.browser=false;audio.prefs={...settings.get(),narrationRate:1};
       audio.audio.src=data.audio.url;audio.audio.load();$("story-rate").value="1";
       $("audio-status").textContent=`Ready · ${Math.round(data.audio.actual_seconds)} seconds`+

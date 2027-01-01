@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
 
 from app.admin_routes import authorized
+from app import recordings
 
 from . import images, store
 
@@ -175,6 +176,10 @@ def chapter(tid: str, bid: str):
                 for k, v in content.items()
                 if k not in {"winner_id", "summary", "key_events"}
             }
+        playback = json.loads(chapter["audio"]) if chapter and chapter["audio"] else None
+        if recordings.production():
+            asset = recordings.resolve(conn,chapter)
+            playback = dict(url=f"/api/story/recordings/{bid}", actual_seconds=asset[1], prerecorded=True) if asset else None
         prediction = json.loads(row["prediction"]) if row["prediction"] else None
         if prediction and not row["completed"]:
             prediction = {
@@ -187,9 +192,8 @@ def chapter(tid: str, bid: str):
             "chapter_number": row["number"],
             "status": chapter["status"] if chapter else "not_started",
             "narrative": content,
-            "audio": json.loads(chapter["audio"])
-            if chapter and chapter["audio"]
-            else None,
+            "audio": playback,
+            "prerecorded_only": recordings.production(),
             "prediction": prediction,
             "desired_choice": store.desire(row),
             "predictions_enabled": store.settings(conn)["predictions_enabled"],
@@ -225,6 +229,8 @@ class Confirmation(Strict):
 @admin.post("/story/tournaments/{tid}/battles/{bid}/regenerate", status_code=202)
 def regenerate(tid: str, bid: str, body: Confirmation, request: Request):
     authorized(request, True)
+    if recordings.production():
+        raise HTTPException(409, "Local recordings are immutable")
     with store.connection(db()) as conn:
         conn.execute("BEGIN IMMEDIATE")
         call(store.battle, conn, tid, bid)
@@ -458,3 +464,12 @@ def save_desired(tid: str, bid: str, body: Desire, request: Request):
     write(request)
     call(store.save_desire, db(), tid, bid, body.desired_winner_id)
     return chapter(tid, bid)
+
+@router.api_route("/recordings/{bid}", methods=["GET","HEAD"])
+def recording(bid: str):
+    with store.connection(db()) as conn:
+        chapter=conn.execute("SELECT * FROM story_chapters WHERE battle_id=? AND status='ready'",(bid,)).fetchone()
+        asset=recordings.resolve(conn,chapter)
+        if asset:
+            return FileResponse(asset[0],media_type="audio/mpeg",headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"})
+    raise HTTPException(404,"Recording unavailable")

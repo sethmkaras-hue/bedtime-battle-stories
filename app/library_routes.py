@@ -171,6 +171,9 @@ def prepare_name(creature_id: int, body: SpokenNameRequest, request: Request):
     from app.chapters.routes import call, write
     from app.main import DB, ensure_database
 
+    from app.recordings import production
+    if production():
+        raise HTTPException(409,"Use prepared names")
     write(request)
     ensure_database()
     return call(
