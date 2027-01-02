@@ -195,9 +195,7 @@ def run():
                     and page.evaluate("current.completed") == 7
                 )
                 page.locator("#view-bracket").click()
-                page.locator("#rounds button").filter(
-                    has_text="Replay Battle"
-                ).first.click()
+                page.get_by_role("button",name="Replay Battle",exact=True).first.click()
                 page.locator("#player").wait_for(state="visible")
                 page.wait_for_function("!audio.generating")
                 assert page.locator("#prediction").is_hidden()

@@ -21,70 +21,100 @@ function fighters(participants, number) {
   }));
 }
 
-function matchCard(match, number) {
-  const active = match.id === current.chapter?.match_id;
-  const done = match.status === "complete";
-  const ready = match.left && match.right;
-  const card = element("article", "match " + (done ? "complete" : active ? "active" : ready ? "ready" : "pending"));
-  card.dataset.match = match.id;
-  if (match.battle_id) card.dataset.battle = match.battle_id;
-  if (match.battle_id && match.battle_id === window.PersistentChapters?.completedBattle()) card.classList.add("just-completed");
-  if (active) card.setAttribute("aria-current", "step");
-  const history = current.history?.find(h => h.battle_id && h.battle_id === match.battle_id);
-  const prediction = history?.prediction || (active && current.chapter?.prediction);
-  const status = done ? "Finished" : active ? "Up next" : ready ? "Ready" : "Waiting";
-  card.append(element("div", "match-label", "Battle " + number + " · " + status));
-  [match.left, match.right].forEach((c, i) => {
-    const won = c && match.winner?.id === c.id;
-    const row = element("div", "contender" + (c && match.winner ? won ? " winner" : " loser" : ""));
-    if (c) {
-      const label = element("span", "", (won ? "✓ " : "") + c.name);
-      if (prediction?.predicted_winner_id === c.id) {
-        const star = element("small", "guess", " ★");
-        star.setAttribute("aria-label", "Your prediction");
-        label.append(star);
-      }
-      row.append(picture(c), label, hear(c));
-    } else {
-      row.append(element("span","waiting","Winner of battle " + (number === 7 ? 5+i : 2*(number-5)+1+i)));
-    }
-    card.append(row);
-  });
-  if (current.id) {
-    const launch = element("button","match-play" + (active ? " primary" : ""),done ? "Replay Battle" : ready ? "Play Battle" : "Waiting");
-    launch.disabled = !ready;
-    launch.onclick = () => PersistentChapters.open(match.battle_id);
-    card.append(launch);
-  }
-  return card;
-}
-
+// Each advancing row bisects the two feeder rows. The same coordinates drive
+// the grid, SVG and launch targets, independent of typography and image loading.
 function tournamentTree() {
-  let number = 0;
-  const columns = ["Quarterfinals","Semifinals","Final","Champion"].map((title,index) => {
-    const column = element("section","round");
-    const list = element("div","round-matches");
-    column.append(element("h2","",title),list);
-    if (index < 3) {
-      for (const match of current.rounds[index].matches) list.append(matchCard(match,++number));
-    } else {
-      const winner = element("article","match trophy");
-      const c = current.champion;
-      if (c) winner.append(picture(c),element("strong","",c.name),hear(c));
-      else winner.append(element("span","","☆"),"Winner of the final");
-      list.append(winner);
+  const root = $("rounds");
+  const width = 198, gap = 62, pitch = 56, height = pitch * 8;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.classList.add("bracket-links");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("width", 4 * width + 3 * gap);
+  svg.setAttribute("height", height);
+  root.replaceChildren(svg);
+  root.style.setProperty("--lane", width+"px");
+  root.style.setProperty("--gap", gap+"px");
+  root.style.setProperty("--tree", height+"px");
+
+  function entrant(c, state, prediction, empty) {
+    const row = element("div", "contender "+state);
+    if (!c) {
+      row.append(element("span", "waiting", empty));
+      return row;
     }
-    return column;
+    const name = element("span","team-name",c.name);
+    name.title = c.name;
+    if (prediction?.predicted_winner_id === c.id) {
+      const star = element("span","guess","★");
+      star.setAttribute("aria-label","Your prediction");
+      row.append(star);
+    }
+    row.append(picture(c),name,hear(c));
+    return row;
+  }
+
+  let number = 0;
+  ["Quarterfinals","Semifinals","Final","Champion"].forEach((title,r) => {
+    const lane = element("section","round");
+    lane.append(element("h2","",title));
+    root.append(lane);
+    if (r===3) {
+      const trophy = entrant(current.champion,"trophy",null,"Champion");
+      trophy.classList.add("match");
+      lane.append(trophy);
+      return;
+    }
+    const step = pitch * 2**r;
+    current.rounds[r].matches.forEach((m,i) => {
+      ++number;
+      const active = current.chapter?.match_id === m.id;
+      const complete = m.status==="complete";
+      const playable = !!(m.left && m.right);
+      const state = complete ? "complete" : active ? "active" : playable ? "ready" : "pending";
+      const match = element("div","match "+state);
+      match.dataset.match = m.id;
+      match.setAttribute("role","group");
+      match.setAttribute("aria-label","Battle "+number+" · "+state);
+      if (active) match.setAttribute("aria-current","step");
+      if (m.battle_id) {
+        match.dataset.battle = m.battle_id;
+        if (m.battle_id===window.PersistentChapters?.completedBattle()) match.classList.add("just-completed");
+      }
+      const center = (2*i+1)*step;
+      match.style.top = (center-step/2-22)+"px";
+      match.style.height = (step+44)+"px";
+      const prediction = current.history?.find(h=>h.battle_id && h.battle_id===m.battle_id)?.prediction ||
+        (active && current.chapter?.prediction);
+      [m.left,m.right].forEach((c,j)=>{
+        const result = m.winner && c ? (m.winner.id===c.id ? "winner":"loser") : "";
+        const source = (r===1?"Q":"S")+(2*i+j+1);
+        match.append(entrant(c,result,prediction,"Winner "+source));
+      });
+      const x = r*(width+gap)+width;
+      const path = document.createElementNS(svg.namespaceURI,"path");
+      path.setAttribute("d",`M${x} ${center-step/2} h${gap/2} v${step} h${-gap/2} M${x+gap/2} ${center} h${gap/2}`);
+      path.setAttribute("class","link-"+state);
+      svg.append(path);
+      if (current.id) {
+        const label = complete?"Replay Battle":playable?"Play Battle":"Waiting for winners";
+        const launch = element("button","match-play",complete?"↻":"▶");
+        launch.title = label;
+        launch.setAttribute("aria-label",label);
+        launch.disabled = !playable;
+        launch.onclick = ()=>PersistentChapters.open(m.battle_id);
+        match.append(launch);
+      }
+      lane.append(match);
+    });
   });
-  $("rounds").replaceChildren(...columns);
   $("story").hidden = !current.chapter;
-  requestAnimationFrame(drawConnectors);
 }
 
 function focusMatch() {
-  const target = $("rounds").querySelector(".active") || $("rounds").querySelector(".trophy");
+  const target = $("rounds").querySelector(".active,.trophy");
   if (!target || screen !== "bracket") return;
   const panel = $("bracket-scroll");
-  panel.scrollLeft = target.offsetLeft + target.closest(".round").offsetLeft - 12;
-  target.scrollIntoView({behavior:"instant",block:"nearest",inline:"nearest"});
+  const lane=target.closest(".round");
+  panel.scrollLeft = lane.getBoundingClientRect().left - panel.getBoundingClientRect().left + panel.scrollLeft - 12;
+  (target.querySelector(".match-play") || target).scrollIntoView({behavior:"instant",block:"nearest",inline:"nearest"});
 }

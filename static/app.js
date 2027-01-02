@@ -47,7 +47,6 @@ function show(id) {
   document.body.classList.toggle("sleeping", id === "quiet");
   $("message").textContent = "";
   touch();
-  if (id === "bracket") requestAnimationFrame(drawConnectors);
   if(id==="bracket" && current?.id && window.PersistentChapters)requestAnimationFrame(()=>PersistentChapters.restoreBracket());
   else window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -368,7 +367,6 @@ async function createTournament(ids = selected) {
   save();
   renderBracket();
   show("bracket");
-  requestAnimationFrame(drawConnectors);
 }
 $("next").onclick = guarded(() => createTournament());
 $("surprise").onclick = guarded(async () => {
@@ -468,7 +466,6 @@ async function finishChapter() {
   if (current.champion) celebrate();
   else {
     show("bracket");
-    requestAnimationFrame(drawConnectors);
     $("message").textContent = ending;
   }
 }
@@ -504,12 +501,10 @@ $("new-adventure").onclick = () => {
 $("view-bracket").onclick = () => {
   renderBracket();
   show("bracket");
-  requestAnimationFrame(drawConnectors);
 };
 $("continue-adventure").onclick = () => {
   renderBracket();
   current.champion ? celebrate() : show("bracket");
-  requestAnimationFrame(drawConnectors);
 };
 $("home").onclick = () => {
   loadId++;
@@ -785,56 +780,6 @@ async function restore() {
   }
 }
 restore();
-
-function drawConnectors() {
-  const root = $("rounds");
-  if (!current || !root.children.length || screen !== "bracket") return;
-  root.querySelector(".bracket-links")?.remove();
-  // Keep all feeder centers aligned even if a long name wraps onto extra lines.
-  const cards = [...root.querySelectorAll(".match[data-match]")];
-  cards.forEach(card => card.style.minHeight = "");
-  const height = Math.max(...cards.map(card => card.offsetHeight));
-  cards.forEach(card => card.style.minHeight = height + "px");
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.classList.add("bracket-links");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("width", root.scrollWidth);
-  svg.setAttribute("height", root.scrollHeight);
-  const origin = root.getBoundingClientRect();
-  function connect(source, target) {
-    if (!source || !target) return;
-    const a = source.getBoundingClientRect(),
-      b = target.getBoundingClientRect(),
-      sx = a.right - origin.left,
-      sy = a.top + a.height / 2 - origin.top,
-      dx = b.left - origin.left,
-      dy = b.top + b.height / 2 - origin.top;
-    const path = document.createElementNS(svg.namespaceURI, "path");
-    path.setAttribute("d", `M ${sx} ${sy} H ${(sx + dx) / 2} V ${dy} H ${dx}`);
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", source.classList.contains("complete") ? "#87dbbf" : "#a9a5d4");
-    path.setAttribute("stroke-width", "2");
-    svg.append(path);
-  }
-  current.rounds.forEach((r) =>
-    r.matches.forEach((m) =>
-      (m.sources || []).forEach((id) =>
-        connect(
-          root.querySelector(`[data-match="${id}"]`),
-          root.querySelector(`[data-match="${m.id}"]`),
-        ),
-      ),
-    ),
-  );
-  connect(
-    root.querySelector('[data-match="r2m0"]'),
-    root.querySelector(".round:last-child .match"),
-  );
-  root.prepend(svg);
-}
-window.addEventListener("resize", () => {
-  if (screen === "bracket") requestAnimationFrame(drawConnectors);
-});
 
 $("browse-encyclopedia").onclick = guarded(async () => {
   encyclopediaLibrary = await api("/api/creatures");
