@@ -156,15 +156,11 @@ def lookup(conn, key, text):
     if not row or not text_matches(key, text):
         return
     script = conn.execute(
-        "SELECT document FROM battle_scripts WHERE id=?", (key,)
+        "SELECT document,edited FROM battle_scripts WHERE id=?", (key,)
     ).fetchone()
     if script:
         doc = json.loads(script[0])
-        if (
-            doc["review"] == "approved"
-            and doc["story_id"] == key
-            and doc["text"] == text
-        ):
+        if eligible(doc, script[1]) and doc["story_id"] == key and doc["text"] == text:
             path = media(root(), row)
             if path:
                 return path, row["duration"]
@@ -184,14 +180,16 @@ def prepare(conn, bid, prefs):
         prefix = (
             f"{battles.PROFILES[a]['environment']}-{a}-{b}-w{ids[sim['winner_id']]}-v"
         )
-        result = conn.execute(
-            """SELECT s.document FROM battle_scripts s LEFT JOIN battle_usage u ON s.id=u.id
-        WHERE s.id GLOB ? AND json_extract(s.document,'$.review')='approved'
-        ORDER BY coalesce(u.last_used,0),s.id LIMIT 1""",
+        candidates = conn.execute(
+            """SELECT s.document,s.edited FROM battle_scripts s LEFT JOIN battle_usage u ON s.id=u.id
+            WHERE s.id GLOB ? ORDER BY coalesce(u.last_used,0),s.id""",
             (prefix + "[1-5]",),
-        ).fetchone()
-        if result:
-            story = battles.Story.model_validate_json(result[0])
+        )
+        for raw, edited in candidates:
+            doc = json.loads(raw)
+            if eligible(doc, edited):
+                story = battles.Story.model_validate(doc)
+                break
     if story:
         conn.execute(
             "INSERT OR REPLACE INTO battle_usage SELECT ?,coalesce(max(last_used),0)+1 FROM battle_usage",
@@ -245,3 +243,93 @@ def resolve(conn, chapter):
         if key:
             data = json.loads(chapter["narrative"])
             return lookup(conn, key, " ".join([*data["paragraphs"], data["ending"]]))
+
+
+@lru_cache(maxsize=1)
+def library_id():
+    return hashlib.sha256(json.dumps(canonical(), sort_keys=True).encode()).hexdigest()
+
+
+def eligible(doc, edited):
+    if doc["review"] == "approved":
+        return True
+    return (
+        not edited
+        and doc["review"] == "pending"
+        and bool(os.getenv("BBS_PARENT_LIBRARY"))
+        and os.environ["BBS_PARENT_LIBRARY"] == library_id()
+        and text_matches(doc["story_id"], doc["text"])
+    )
+
+
+def diagnostics(conn):
+    from . import name_library
+
+    base = root()
+    path = base / ".bbs/active.json"
+    errors = []
+    sources = canonical()
+    report = dict(
+        directory=str(base),
+        production_manifest=str(base / "production_audio_manifest.json"),
+        active_manifest=str(path),
+        version=None,
+        manifest_valid=False,
+        canonical_stories=len(sources),
+        manifest_entries=0,
+        matched_ids=0,
+        available_files=0,
+        errors=errors,
+        name_recordings=len(name_library.active()),
+        approved=0,
+        eligible=0,
+        library_id=library_id(),
+    )
+    try:
+        data = json.loads(path.read_bytes(), object_pairs_hook=unique)
+        rows = data["stories"]
+        report.update(
+            version=data["audio_library_version"],
+            manifest_entries=len(rows),
+            matched_ids=len(rows.keys() & sources.keys()),
+        )
+        validate(data, sources)
+        report["manifest_valid"] = True
+        for key, row in rows.items():
+            file = base / "media" / row["path"]
+            try:
+                if (
+                    file.stat().st_size != row["size"]
+                    or not os.access(file, os.R_OK)
+                    or file.resolve() != file
+                ):
+                    raise ValueError("Unreadable, unsafe or wrong size")
+                report["available_files"] += 1
+            except (OSError, RuntimeError, ValueError) as exc:
+                if len(errors) < 3:
+                    errors.append(f"{key}: {exc}")
+    except (ValueError, KeyError, OSError, TypeError, AttributeError) as exc:
+        errors.append(f"Check BBS_AUDIO_DIR and run ./sync-audio.sh --force: {exc}")
+    report["missing_files"] = len(sources) - report["available_files"]
+    report["available"] = report["manifest_valid"] and not report["missing_files"]
+    for key, raw, edited in conn.execute(
+        "SELECT id,document,edited FROM battle_scripts"
+    ):
+        doc = json.loads(raw)
+        report["approved"] += int(doc["review"] == "approved")
+        if (
+            eligible(doc, edited)
+            and key == doc["story_id"]
+            and text_matches(key, doc["text"])
+        ):
+            report["eligible"] += 1
+    if not report["eligible"]:
+        errors.append(
+            "No eligible scripts. Check import, parental review and exact text."
+        )
+    if (
+        os.getenv("BBS_PARENT_LIBRARY")
+        and os.getenv("BBS_PARENT_LIBRARY") != library_id()
+    ):
+        errors.append("Parent library selection does not match this edition")
+    return report

@@ -1,6 +1,7 @@
 """Run against an isolated production server with approved test scripts and local media."""
 
 import os
+from pathlib import Path
 import sys
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
@@ -12,9 +13,13 @@ def smoke(base):
             executable_path=os.getenv("CHROMIUM_PATH", "/usr/bin/chromium"),
             args=["--no-sandbox"],
         )
-        for habitat, width in [("terrestrial", 1250), ("aquatic", 390)]:
+        for index, (width, height) in enumerate(
+            [(375, 667), (390, 844), (430, 932), (768, 1024), (1024, 768), (1920, 1080)]
+        ):
+            habitat = ["terrestrial", "aquatic"][index % 2]
+            starts = []
             page = browser.new_page(
-                viewport={"width": width, "height": 844},
+                viewport={"width": width, "height": height},
                 is_mobile=width < 500,
                 has_touch=width < 500,
             )
@@ -27,6 +32,8 @@ def smoke(base):
                 if urlsplit(url).netloc != urlsplit(base).netloc or "/api/audio" in url:
                     errors.append(url)
                     return route.abort()
+                if url.endswith("/begin"):
+                    starts.append(route.request.post_data_json)
                 route.continue_()
 
             page.route("**/*", offline)
@@ -40,17 +47,58 @@ def smoke(base):
             page.evaluate("ids=>PersistentChapters.create(ids)", ids)
             for n in range(7):
                 page.get_by_role("button", name="Play Battle", exact=True).first.click()
-                page.locator("#prediction-skip").click()
-                page.wait_for_function(
-                    "document.querySelector('#prediction-skip').ariaLabel==='Skip prediction'"
-                )
-                page.locator("#prediction-skip").click()
+                pick = page.locator("#prediction-choices button").first
+                pick.wait_for()
+                if n == 0:
+                    assert pick.evaluate(
+                        """b=>{b.click();b.click();return b.disabled && b.classList.contains('chosen')}"""
+                    )
+                elif width < 500:
+                    pick.tap()
+                else:
+                    pick.click()
+                page.wait_for_selector("#player")
+                assert len(starts) == n + 1 and starts[-1]["predicted_winner_id"]
+                page.evaluate("document.querySelector('.story-book').open=true")
+                metrics = page.evaluate("""()=> {
+                  const all=s=>[...document.querySelectorAll(s)];
+                  const cards=all('.chapter-pair .battle-portrait');
+                  const box=e=>e.getBoundingClientRect();
+                  const size=e=>parseFloat(getComputedStyle(e).fontSize);
+                  return [document.documentElement.scrollWidth<=innerWidth,
+                    Math.abs(box(cards[0]).width-box(cards[1]).width)<1,
+                    box(cards[0]).right<=box(cards[1]).left,
+                    all('#player button:not([hidden]),#player audio').every(e=>box(e).left>=0 && box(e).right<=innerWidth && box(e).height>=44),
+                    size(document.querySelector('#chapter-text')),
+                    ...all('.chapter-pair h2').map(size)]
+                }""")
+                if n == 0:
+                    baseline = metrics
+                assert (
+                    all(metrics[:4]) and metrics == baseline and min(metrics[4:]) >= 18
+                ), (width, n, metrics)
+                if n in (0, 1, 6) and os.getenv("BBS_SCREENSHOTS"):
+                    page.screenshot(
+                        path=str(
+                            Path(os.environ["BBS_SCREENSHOTS"]) / f"{width}-{n + 1}.png"
+                        ),
+                        full_page=True,
+                    )
                 page.wait_for_function(
                     "audio.audio.readyState>=1 && audio.audio.duration>12 && audio.audio.src.includes('/recordings/')"
                 )
                 page.click("#play")
                 page.wait_for_function("audio.audio.currentTime>0.1")
                 if n == 0:
+                    if os.getenv("BBS_TEST_NAMES"):
+                        page.locator(".chapter-pair .speaker").first.click()
+                        page.wait_for_function(
+                            "audio.audio.paused && !audio.nameAudio.paused && audio.nameAudio.src.includes('/names/')"
+                        )
+                        page.locator(".chapter-pair .speaker").last.click()
+                        page.wait_for_function(
+                            "!audio.audio.paused && audio.nameAudio.ended"
+                        )
                     page.click("#pause")
                     page.wait_for_function("audio.audio.paused")
                     page.click("#play")
@@ -72,6 +120,26 @@ def smoke(base):
             page.click("#play-again")
             page.wait_for_selector("#bracket")
             assert page.evaluate("current.history.length===0 && audio.audio.paused")
+            if index == 0:
+                stalled = []
+                page.route(
+                    "**/api/story/recordings/*", lambda route: stalled.append(route)
+                )
+                page.get_by_role("button", name="Play Battle", exact=True).first.click()
+                page.locator("#favorite").select_option(index=2)
+                page.locator("#prediction-choices button").first.tap()
+                page.wait_for_selector("#player")
+                page.wait_for_function(
+                    "!audio.generating && !document.querySelector('#finish').disabled"
+                )
+                page.wait_for_timeout(700)
+                assert stalled and starts[-1]["desired_winner_id"]
+                stalled[0].fulfill(status=404, body="Missing")
+                page.wait_for_function(
+                    "document.getElementById('audio-status').textContent.includes('interrupted')"
+                )
+                page.click("#finish")
+                page.wait_for_selector("#chapter-reveal")
             assert not errors, errors
             print(habitat, width, "passed", flush=True)
             page.close()

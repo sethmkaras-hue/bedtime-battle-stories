@@ -6,7 +6,7 @@ window.BedtimeSettings = (() => {
     narrationVoice: "af_heart",
     pronunciationVoice: "en_US-lessac-medium",
     narrationRate: 0.95,
-    nameRate: 0.8,
+    nameRate: 1,
     autoNarration: false,
     pronunciationButtons: true,
     guidedNames: true,

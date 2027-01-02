@@ -690,6 +690,8 @@ def enrich(conn, rows, cache_root):
 
     internet_rows = registered(conn)
     rules = dict(conn.execute("SELECT creature_id,rating FROM creature_game_rules"))
+    from . import name_library, recordings
+    use_recordings = recordings.production() and bool(name_library.active())
     assets = {}
     for r in conn.execute(
         "SELECT creature_id,signature,cache_key,provider,voice,speed,metadata_json FROM pronunciation_assets"
@@ -735,23 +737,24 @@ def enrich(conn, rows, cache_root):
                 item.update(
                     image_reference=None, image_variants={}, artwork_placeholder=True
                 )
-            item["pronunciation_audio_options"] = audio_options(
-                conn,
-                item["id"],
-                record,
-                cache_root,
-                assets.get(
-                    (item["id"], pronunciation_signature(record["pronunciation"])), []
-                ),
-            )
-            from app.chapters.pronunciation import options as spoken_options
+            if not use_recordings:
+                item["pronunciation_audio_options"] = audio_options(
+                    conn,
+                    item["id"],
+                    record,
+                    cache_root,
+                    assets.get(
+                        (item["id"], pronunciation_signature(record["pronunciation"])), []
+                    ),
+                )
+                from app.chapters.pronunciation import options as spoken_options
 
-            item["pronunciation_audio_options"] += spoken_options(
-                conn, item["id"], record, cache_root
-            )
-            item["pronunciation_audio"] = next(
-                iter(item["pronunciation_audio_options"]), None
-            )
+                item["pronunciation_audio_options"] += spoken_options(
+                    conn, item["id"], record, cache_root
+                )
+                item["pronunciation_audio"] = next(
+                    iter(item["pronunciation_audio_options"]), None
+                )
             item["pronunciation_status"] = record["pronunciation"]["status"]
             if record["pronunciation"]["status"] == "verified":
                 item["pronunciation"] = record["pronunciation"]["tts_text"]

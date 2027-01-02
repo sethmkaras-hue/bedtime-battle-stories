@@ -40,7 +40,7 @@ def setup():
                 "SELECT count(*) FROM battle_scripts WHERE json_extract(document,'$.review')='approved'"
             ).fetchone()[0],
         )
-    names()
+    # Production names arrive via the verified audio release. Preserve legacy clips.
 
 
 def names():

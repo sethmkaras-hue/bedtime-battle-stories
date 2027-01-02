@@ -1,5 +1,6 @@
 """Verify private release bundles and publish the offline index atomically."""
 
+import hashlib
 import json
 import os
 import re
@@ -87,12 +88,12 @@ def sync(base, sources, commit, fetch=download):
                     raise ValueError("Preserve and inspect conflicting media " + name)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 data = archive.read(name)
-                import hashlib
 
                 if hashlib.sha256(data).hexdigest() != entry["sha256"]:
                     raise ValueError(name)
                 atomic(path, data)
     manifest["deployment_commit"] = commit
+    sync_names(base)
     activate(directory, manifest)
     print(
         "Verified",
@@ -104,13 +105,52 @@ def sync(base, sources, commit, fetch=download):
     )
 
 
-def activate(directory, manifest):
-    active = directory / "active.json"
+def sync_names(base, fetch=download):
+    from app import name_library
+
+    source = base / "pronunciations/manifest.json"
+    if not source.exists():
+        return
+    data = read(source)
+    entries = name_library.validate(data)
+    state = base / ".bbs"
+    cache = state / "zips"
+    cache.mkdir(parents=True, exist_ok=True)
+    missing = [
+        r for r in entries.values() if not media(base, name_library.media_row(r))
+    ]
+    if missing:
+        with ZipFile(fetch(data["version"], data, cache)) as z:
+            if sorted(z.namelist()) != sorted(e["path"] for e in entries.values()):
+                raise ValueError("Pronunciation ZIP inventory mismatch")
+            for r in missing:
+                path = base / "media" / name_library.media_row(r)["path"]
+                if (
+                    path.resolve() != path
+                    or path.exists()
+                    or z.getinfo(r["path"]).file_size != r["size"]
+                ):
+                    raise ValueError("Conflicting pronunciation " + r["path"])
+                content = z.read(r["path"])
+                if hashlib.sha256(content).hexdigest() != r["sha256"]:
+                    raise ValueError("Incorrect pronunciation " + r["path"])
+                path.parent.mkdir(parents=True, exist_ok=True)
+                atomic(path, content)
+    print("Verified", len(entries), "George pronunciations")
+    activate(state, dict(data, deployment_commit=data["sha256"]), "names")
+
+
+def activate(directory, manifest, kind="active"):
+    active = directory / (kind + ".json")
     if (
         active.exists()
         and read(active).get("deployment_commit") != manifest["deployment_commit"]
     ):
-        atomic(directory / "previous.json", active.read_bytes())
+        atomic(
+            directory
+            / ("previous.json" if kind == "active" else "previous-names.json"),
+            active.read_bytes(),
+        )
     atomic(active, json.dumps(manifest).encode())
 
 
@@ -126,6 +166,16 @@ def main(mode):
     state.mkdir(exist_ok=True)
     active = state / "active.json"
     hold = state / "hold"
+    if mode == "--rollback-names":
+        from app import name_library
+        previous = read(state / "previous-names.json")
+        for entry in name_library.validate(previous).values():
+            if not media(base, name_library.media_row(entry)):
+                raise ValueError("Previous pronunciation library incomplete")
+        atomic(hold, b"paused")
+        activate(state, previous, "names")
+        print("Restored names. Use --force to resume updates.")
+        return
     if mode == "--rollback":
         old = read(state / "previous.json")
         for entry in validate(old, canonical()).values():
@@ -147,6 +197,10 @@ def main(mode):
         if (
             mode == "--auto"
             and active.exists()
+            and (
+                not (base / "pronunciations/manifest.json").exists()
+                or (state / "names.json").exists()
+            )
             and read(active)["deployment_commit"]
             == remote
             == git(base, "rev-parse", "HEAD")

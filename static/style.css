@@ -1145,3 +1145,45 @@ img[data-real-image], img[data-generated-image] {
  #bracket[data-persistent="true"] .match{min-width:0;width:100%}
  #bracket[data-persistent="true"] svg.bracket-links{display:none}
 }
+
+/* Persistent chapters render two peers without the legacy middle VS cell. */
+#player .chapter-pair, #prediction-choices {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(8px,2vw,20px);
+  max-width:720px;
+  margin-inline:auto;
+  align-items:stretch;
+}
+.chapter-pair .battle-portrait, #prediction-choices button {
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  align-items:center;
+  min-width:0;
+  touch-action:manipulation;
+}
+#player .chapter-pair img, #prediction-choices img {
+  width:100%;
+  height:clamp(108px,26vw,212px);
+  object-fit:contain;
+}
+.chapter-pair h2, #prediction-choices strong {
+  font-size:clamp(1.125rem,3vw,1.55rem);
+  overflow-wrap:anywhere;
+  width:100%;
+  line-height:1.25;
+}
+#player #battle-label {font-size:1rem;letter-spacing:.1em}
+#player #chapter-title {font-size:clamp(1.55rem,4vw,2rem);margin-block:1rem .5rem}
+#player #chapter-text {font-size:clamp(1.25rem,2.6vw,1.5rem);line-height:1.65;overflow-wrap:anywhere}
+#player .audio-card {margin-block:1rem;min-width:0}
+#player audio {display:block;max-width:100%;min-width:0}
+#player audio[hidden], #favorite-row[hidden] {display:none}
+#player button, #player select, #player summary, #prediction select {min-height:48px;font-size:1rem}
+#player .playback-controls button {padding:.65rem;flex:1 1 auto;min-width:0}
+#player .story-book summary {line-height:3}
+#prediction-progress {min-height:1.5em;color:var(--gold);font-size:1.125rem}
+#prediction-choices .chosen {opacity:1;outline:3px solid var(--gold)}
+#favorite-row {display:block;max-width:24rem;margin:auto}
+#favorite {width:100%;margin-top:.4rem}

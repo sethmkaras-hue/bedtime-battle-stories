@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from app.adventure import progress
-from app import battles, battle_routes, recordings
+from app import battles, battle_routes, recordings, name_library
 from types import SimpleNamespace
 from app.chapters import store as chapter_store
 from app.chapters.worker import Coordinator
@@ -93,6 +93,7 @@ async def lifespan(app):
         entries = recordings.catalog()
         with chapter_store.connection(DB) as conn:
             approved = conn.execute("SELECT count(*) FROM battle_scripts WHERE json_extract(document,'$.review')='approved'").fetchone()[0]
+            recordings.log.info("Audio diagnostics %s", recordings.diagnostics(conn))
             recordings.log.info("Local playback: %s catalog entries, %s approved stories", len(entries), approved)
             for bid, prefs, existing in conn.execute("SELECT battle_id,settings,narrative FROM story_chapters WHERE status IN ('pending','generating','failed')").fetchall():
                 if existing:
@@ -167,7 +168,14 @@ def creatures(category: Literal['dinosaur', 'shark', 'marine_reptile'] | None = 
             result.append(item)
         enriched=encyclopedia.enrich(conn,result,os.environ.get('BBS_AUDIO_CACHE',ROOT/'data/audio_cache'))
         roster = dict(conn.execute('SELECT local_id,reference_id FROM battle_roster'))
+        names = name_library.active() if recordings.production() else {}
         for item in enriched:
+            if names:
+                ref = roster.get(item["id"])
+                label = battles.PROFILES[ref]["local_name"] if ref else item["name"]
+                row = names.get(label.casefold())
+                clip = name_library.option(row) if row else None
+                item.update(pronunciation_audio=clip, pronunciation_audio_options=[clip] if clip else [])
             item['active'] = not roster or item['id'] in roster
             if item['id'] in roster:
                 item['battle_environment'] = battles.PROFILES[roster[item['id']]]['environment']
@@ -255,3 +263,10 @@ def health():
     with chapter_store.connection(DB) as conn:
         conn.execute("SELECT 1 FROM story_tournaments LIMIT 1")
     return {"ok": True, "recordings": len(recordings.catalog()) if recordings.production() else 0}
+
+@app.get("/healthz/audio")
+def audio_health():
+    if not recordings.production():
+        return {"available":False,"errors":["Use START_APP.sh for production playback"]}
+    with chapter_store.connection(DB) as conn:
+        return recordings.diagnostics(conn)

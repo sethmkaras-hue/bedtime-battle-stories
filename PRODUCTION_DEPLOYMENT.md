@@ -8,7 +8,7 @@ Log in directly as the owner, including over SSH. Keep the default paths below. 
 
 ```bash
 sudo apt update
-sudo apt install -y git gh python3 python3-venv cron curl util-linux espeak-ng
+sudo apt install -y git gh python3 python3-venv cron curl util-linux
 sudo systemctl enable --now cron
 gh auth login --hostname github.com --git-protocol https --web
 gh auth setup-git
@@ -31,7 +31,7 @@ cd "$HOME/apps"
 
 Use GitHub credentials with read access to both repositories and releases, available to the same owner in a noninteractive session after reboot. Avoid credentials in remotes, .env or crontab. Protect the owner account and its GitHub CLI configuration. Automatic updates execute trusted main branch code as this owner.
 
-The installer creates a private .env if absent, reuses the configured venv, installs requirements.txt, activates the fixed roster and imports missing stories into SQLite. It preserves existing scripts and decisions. eSpeak NG prepares missing creature names during setup. It uses verified guidance where available and otherwise speaks the display name. Rerun installation to fill gaps. Existing audio checkouts must be clean on main. The installer enables user lingering, installs the user unit, restarts and health checks it, manages one marked cron block and synchronizes audio. Rerunning enables updates and retries sync. The service can serve text during initial downloads. If interrupted, rerun ./sync-audio.sh --force after fixing the cause.
+The installer creates a private .env if absent, reuses the configured venv, installs requirements.txt, activates the fixed roster and imports missing stories into SQLite. It preserves existing scripts and decisions. Audio sync installs the verified George name bundle and preserves prior name clips. Existing audio checkouts must be clean on main. The installer enables user lingering, installs the user unit, restarts and health checks it, manages one marked cron block and synchronizes audio. Rerunning enables updates and retries sync. The service can serve text during initial downloads. If interrupted, rerun ./sync-audio.sh --force after fixing the cause.
 
 ## Configuration and data
 
@@ -89,3 +89,19 @@ Use the relevant command only after a previous successful version exists. Manual
 - [ ] Unlock Settings → Grown-up controls. Open /static/battles.html on that host. Preview and review scripts individually. A fresh database has zero approved scripts. Preserve existing approvals. Unreviewed matchups or outcomes without an approved script use a read-along chapter. Changed text cannot play an unrelated clip.
 - [ ] With reviewed scripts for both outcomes, play land and ocean brackets. Tap Play if Safari requires a gesture. Check name speakers, pause, lock/unlock, resume, seek, replay, manual reveal, end reveal and restart with no overlap.
 - [ ] Disconnect WAN while keeping Wi-Fi. Repeat playback. Check missing media fallback in a test copy. Reconnect and check forced sync, no-change polls and rollback on a test deployment.
+
+## Audio troubleshooting and parental controls
+
+Run ./status.sh or curl http://localhost:8502/healthz/audio. The journal prints the same diagnostics at startup. Check directory and production_manifest against BBS_AUDIO_DIR. The service reads the checked deployment snapshot .bbs/active.json. A repository clone alone lacks the release files. Use ./sync-audio.sh --force to download missing bundles and verify hashes. Health counts readable files of expected size. Sync and actual playback also verify SHA-256. Inspect the audio log for permission, authentication, checksum and free-space errors. Do not replace a damaged file until it has been preserved for inspection.
+
+When available_files is 9700 but eligible is zero, check review status in /static/battles.html. By default the server plays individually approved scripts only. A parent who wants the complete unedited edition can opt in by adding this line to the private .env, then restarting the user service.
+
+```bash
+BBS_PARENT_LIBRARY=298203cdd7d9964b2edbd7d5bd53931ebe6d4c66e7a6a935a6a4074836b29983
+```
+
+This permits pending, unedited canonical scripts for this specific edition. It does not alter any approval status. Rejected, flagged or manually edited pending scripts remain excluded. A change to the story ID, matchup or text inventory invalidates the selection. Remove the line and restart to return to individual approvals only. Start a new battle after changing selection. Existing text-only chapters keep their original story. An unavailable clip never causes another script's audio to play.
+
+The separate pronunciations/manifest.json in the audio repository indexes a private release. Sync validates all 167 names before swapping .bbs/names.json. Existing clips stay on disk. Refresh the browser and start a new battle to pick up new URLs. For a subsequent name release use ./sync-audio.sh --rollback-names to return to the previous validated name index. This pauses automatic audio sync until --force.
+
+Production prediction cards now submit the guess directly. Choose an optional desired winner in the selector before guessing. Skip leaves the prediction empty. With predictions disabled the desired winner remains a separate optional choice.

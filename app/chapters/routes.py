@@ -194,6 +194,8 @@ def chapter(tid: str, bid: str):
             "narrative": content,
             "audio": playback,
             "prerecorded_only": recordings.production(),
+            "audio_reason": ("No matching reviewed script for this outcome." if not json.loads(chapter["settings"]).get("recording_id")
+                else "Recording unavailable. Check audio health and script review.") if recordings.production() and chapter and not playback else None,
             "prediction": prediction,
             "desired_choice": store.desire(row),
             "predictions_enabled": store.settings(conn)["predictions_enabled"],
@@ -473,3 +475,15 @@ def recording(bid: str):
         if asset:
             return FileResponse(asset[0],media_type="audio/mpeg",headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"})
     raise HTTPException(404,"Recording unavailable")
+
+
+@router.get("/names/{reference_id}/{checksum}")
+def creature_name(reference_id: int, checksum: str):
+    from app import name_library
+    name = name_library.names().get(str(reference_id))
+    entry = name_library.active().get(name.casefold()) if name else None
+    if entry and entry["sha256"] == checksum:
+        path = recordings.media(recordings.root(), name_library.media_row(entry))
+        if path:
+            return FileResponse(path, media_type="audio/mpeg", headers={"Cache-Control": "private, immutable, max-age=31536000"})
+    raise HTTPException(404, "Name recording unavailable")

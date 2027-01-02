@@ -12,6 +12,7 @@ window.PersistentChapters = (() => {
   }
   function portraits(participants) {
     $("battle-creatures").replaceChildren();
+    $("battle-creatures").classList.add("chapter-pair");
     for (const creature of participants) {
       const card=document.createElement("div");card.className="battle-portrait";
       const label=document.createElement("h2");label.textContent=creature.name;
@@ -32,7 +33,22 @@ window.PersistentChapters = (() => {
     const card=[...document.querySelectorAll('#rounds [data-battle]')].find(c=>c.dataset.battle===point.bid);
     window.scrollTo({top:Math.max(0,card && Number.isFinite(point.top)?window.scrollY+card.getBoundingClientRect().top-point.top:point.y),behavior:"instant"});
   }
+  function feedback(busy,id=null,message="") {
+    $("prediction").setAttribute("aria-busy",String(busy));
+    $("prediction-progress").textContent=message;
+    for(const control of $("prediction").querySelectorAll("button,select")){
+      control.disabled=busy;
+      control.classList.toggle("chosen",busy && control.dataset.pick===String(id));
+    }
+  }
   function ask(kind) {
+    feedback(false);
+    const combined=audio.localOnly && kind==="think" && !viewing.desired;
+    $("favorite-row").hidden=!combined;
+    if(combined){
+      $("favorite").replaceChildren(new Option("Let the battle decide",""),
+        ...viewing.participants.map(c=>new Option(c.name,c.id)));
+    }
     question=kind;$("battle-question").textContent=kind==="want"?"Who do you WANT to win?":"Who do you THINK will win?";
     $("question-stage").textContent=kind==="want"?"CHOOSE OR SKIP":"MAKE A GUESS OR SKIP";
     $("prediction-skip").textContent="Skip";
@@ -41,7 +57,7 @@ window.PersistentChapters = (() => {
     for(const c of viewing.participants){
       const button=document.createElement("button");button.className="creature-pick";
       const name=document.createElement("strong");name.textContent=c.name;
-      button.append(picture(c),name);button.onclick=()=>answer(c.id);
+      button.dataset.pick=c.id;button.append(picture(c),name);button.onclick=()=>answer(c.id);
       $("prediction-choices").append(button);
     }
     show("prediction");
@@ -50,6 +66,7 @@ window.PersistentChapters = (() => {
     if(preparing)return;
     if(question==="think")return begin(id,id===null);
     preparing=true;
+    feedback(true,id,"Saving your choice…");
     try{
       const requestId=loadId;
       const data=await post(path(viewing.bid)+"/desire",{desired_winner_id:id});
@@ -59,7 +76,7 @@ window.PersistentChapters = (() => {
       if(data.predictions_enabled)ask("think");
       else{preparing=false;return begin(null,true);}
     }catch{$("message").textContent="That choice needs a moment. Please try again.";}
-    finally{preparing=false;}
+    finally{preparing=false;feedback(false);}
   }
   async function open(bid) {
     if(!current?.id)return;
@@ -76,7 +93,7 @@ window.PersistentChapters = (() => {
     if(requestId!==loadId)return;
     viewing={bid,participants:[match.left,match.right],completed:data.completed,replay:data.completed,prediction:data.prediction,desired:data.desired_choice};
     if(!data.completed && !data.prediction){
-      if(!data.desired_choice)return ask("want");
+      if(!data.desired_choice && !(audio.localOnly && data.predictions_enabled))return ask("want");
       if(data.predictions_enabled)return ask("think");
     }
     if(data.status==="not_started")return begin(data.prediction?.predicted_winner_id ?? null,data.prediction?.skipped ?? true);
@@ -85,17 +102,23 @@ window.PersistentChapters = (() => {
   async function begin(predicted,skipped) {
     if (preparing || !viewing) return;
     preparing=true;
+    const requestId=loadId;
+    feedback(true,predicted,"Opening your battle…");
     try {
-      const requestId=loadId;
       const prefs=settings.get();
       const audioPrefs=(!voiceChanged && current.audio_preferences) || {provider:prefs.narrationProvider,voice:prefs.narrationVoice,speed:prefs.narrationRate};
-      const data=await post(path(viewing.bid)+"/begin",{desired_winner_id:viewing.desired?.desired_winner_id ?? null,predicted_winner_id:predicted,skipped,
+      const data=await post(path(viewing.bid)+"/begin",{desired_winner_id:viewing.desired?.desired_winner_id ?? (!$("favorite-row").hidden && $("favorite").value ? Number($("favorite").value) : null),predicted_winner_id:predicted,skipped,
         audio:audioPrefs});
       if(requestId!==loadId)return;
       voiceChanged=false;
       viewing.prediction=data.prediction;
       await present(data);
-    } catch {$("message").textContent="That chapter needs a moment. Please try again.";}
+    } catch (error) {
+      if(requestId===loadId){
+        feedback(false,null,"Could not open the battle. Try again.");
+        $("message").textContent=error.message;
+      }
+    }
     finally {preparing=false;}
   }
   async function present(data) {
@@ -126,7 +149,7 @@ window.PersistentChapters = (() => {
       for(const control of ["play","pause","replay","story-rate"]) $(control).disabled=!ready;
       audio.audio.hidden=!ready;
       if(!ready){
-        $("audio-status").textContent="No recording available. Read along instead.";
+        $("audio-status").textContent=(data.audio_reason || "Recording unavailable.")+" Read along instead.";
         document.querySelector(".story-book").open=true;
         return;
       }

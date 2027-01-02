@@ -13,6 +13,7 @@ window.BedtimeAudio = class {
     this.index = 0;
     this.nameAudio = new Audio();
     audio.addEventListener("play", () => {
+      this.resumeStory=false;
       this.nameToken++;
       this.nameAudio.pause();
       this.playingNameButton?.removeAttribute("aria-busy");
@@ -32,6 +33,7 @@ window.BedtimeAudio = class {
   }
   stop() {
     this.token++;
+    this.resumeStory=false;
     this.nameToken++;
     this.generating = false;
     this.audio.pause();
@@ -168,6 +170,7 @@ window.BedtimeAudio = class {
         "Getting your story ready… You can read along below.";
       return;
     }
+    this.resumeStory=false;
     this.nameToken++;
     this.nameAudio.pause();
     if (this.browser) {
@@ -277,6 +280,35 @@ window.BedtimeAudio = class {
     }
   }
   async pronounce(creature, prefs, button) {
+    if(this.localOnly){
+      const clip=creature.pronunciation_audio;
+      if(!clip || !/^\/api\/(story\/names|library\/pronunciations)\/\d+\/[a-f0-9]{64}$/.test(clip.url)){
+        document.getElementById("message").textContent="Name recording unavailable.";
+        return;
+      }
+      const token=++this.nameToken;
+      this.resumeStory ||= !this.audio.paused && !this.audio.ended;
+      this.audio.pause();
+      this.nameAudio.pause();
+      this.playingNameButton?.setAttribute("aria-pressed","false");
+      this.playingNameButton=button;
+      button?.setAttribute("aria-pressed","true");
+      this.pronouncing=true;
+      const done=(failed)=>{
+        if(token!==this.nameToken)return;
+        ++this.nameToken;
+        this.pronouncing=false;
+        button?.setAttribute("aria-pressed","false");
+        if(failed)document.getElementById("message").textContent="Name recording unavailable.";
+        if(this.resumeStory)this.play();
+      };
+      this.nameAudio.onended=()=>{if(this.nameAudio.ended)done(false);};
+      this.nameAudio.onerror=()=>{if(this.nameAudio.error)done(true);};
+      this.nameAudio.src=clip.url;
+      this.nameAudio.playbackRate=prefs.nameRate || 1;
+      try{await this.nameAudio.play();}catch{done(true);}
+      return;
+    }
     this.audio.pause(); this.nameAudio.pause(); window.speechSynthesis?.cancel();
     const token=++this.nameToken;
     this.playingNameButton?.setAttribute("aria-pressed","false");

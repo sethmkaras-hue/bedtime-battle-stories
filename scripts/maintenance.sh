@@ -1,7 +1,8 @@
 source scripts/owner-env.sh
 mkdir -p "$BBS_STATE"
 mode="${1:---force}"
-case "$mode" in --auto|--force|--rollback|--local) ;; *) exit 2;; esac
+if [[ "$mode" == --rollback-names && "$job" != audio ]]; then exit 2; fi
+case "$mode" in --auto|--force|--rollback|--rollback-names|--local) ;; *) exit 2;; esac
 exec 9>"$BBS_STATE/maintenance.lock"
 flock -n 9 || { echo "Another update is running"; exit 0; }
 log="$BBS_STATE/$job.log"

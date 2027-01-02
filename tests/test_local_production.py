@@ -131,6 +131,8 @@ def test_local_approved_chapter(tmp_path, monkeypatch):
     headers = {"X-Bedtime-Client": "app"}
     with TestClient(main.app, headers=headers) as client:
         assert client.get("/healthz").json()["recordings"] == 1
+        health = client.get("/healthz/audio").json()
+        assert health["available"] and health["eligible"] == health["matched_ids"] == 1
         assert client.post("/api/audio", json={}).status_code == 404
         state = client.post(
             "/api/story/tournaments", json=dict(creature_ids=ids, request_key="a" * 20)
@@ -153,6 +155,8 @@ def test_local_approved_chapter(tmp_path, monkeypatch):
         assert client.get(clip).status_code == 404
         assert client.get(url).json()["audio"] is None
         path.unlink()
+        health = client.get("/healthz/audio").json()
+        assert health["missing_files"] == 1 and health["errors"]
         assert client.get(clip).status_code == 404
         assert client.post(url + "/complete").status_code == 200
         url2 = base + state["rounds"][0]["matches"][1]["battle_id"]
@@ -225,3 +229,67 @@ def test_name_preparation_is_reusable(tmp_path, monkeypatch):
     calls.clear()
     bootstrap.names()
     assert not calls
+
+
+def test_full_library_match_and_explicit_parent_selection(monkeypatch):
+    rows = recordings.canonical()
+    assert len(rows) == 9700
+    assert rows.keys() == battles.SLOTS.keys()
+    assert all(pair == battles.SLOTS[k]["matchup_id"] for k, (pair, _) in rows.items())
+    doc = json.loads((battles.ROOT / "batches/001.json").read_bytes())[0]
+    monkeypatch.delenv("BBS_PARENT_LIBRARY", raising=False)
+    assert not recordings.eligible(doc, 0)
+    monkeypatch.setenv("BBS_PARENT_LIBRARY", "another-edition")
+    assert not recordings.eligible(doc, 0)
+    monkeypatch.setenv("BBS_PARENT_LIBRARY", recordings.library_id())
+    assert recordings.eligible(doc, 0)
+    assert not recordings.eligible(doc, 1)
+    for status in ("replace", "rejected"):
+        assert not recordings.eligible(dict(doc, review=status), 0)
+    assert not recordings.eligible(dict(doc, text="changed"), 0)
+
+
+def test_name_release(tmp_path, monkeypatch):
+    from app import name_library as names
+
+    monkeypatch.setenv("BBS_AUDIO_DIR", str(tmp_path))
+    assert len(names.names()) == 167
+    with connection(tmp_path / "health.db") as conn:
+        battles.migrate(conn)
+        health = recordings.diagnostics(conn)
+        assert not health["available"] and "BBS_AUDIO_DIR" in health["errors"][0]
+    assert not names.active()
+    archive = tmp_path / "names.zip"
+    entries = {}
+    with ZipFile(archive, "w") as z:
+        for k, label in names.names().items():
+            data = k.encode()
+            path = "pronunciations/" + k + ".mp3"
+            z.writestr(path, data)
+            entries[k] = dict(
+                creature_id=int(k),
+                display_name=label,
+                path=path,
+                sha256=hashlib.sha256(data).hexdigest(),
+                size=len(data),
+                duration=2,
+            )
+    manifest = dict(
+        schema_version=1,
+        version="pronunciations-george-v1",
+        profile="a3cfa520528a2a87b6bbdb65bcd191f7b12a29cdb746d5c135d0d7dd25f1cec3",
+        creatures=entries,
+        sha256=recordings.digest(archive),
+    )
+    path = tmp_path / "pronunciations/manifest.json"
+    path.parent.mkdir()
+    write(path, manifest)
+    sync.sync_names(tmp_path, lambda *_: archive)
+    assert len(names.active()) == 167
+    first = names.active()["tyrannosaurus"]
+    assert recordings.media(tmp_path, names.media_row(first)).read_bytes() == b"1"
+    entries["1"]["path"] = "../escape"
+    write(path, manifest)
+    with pytest.raises(ValueError):
+        sync.sync_names(tmp_path)
+    assert names.active()["tyrannosaurus"] == first
