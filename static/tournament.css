@@ -146,6 +146,6 @@
 }
 .match:not(.complete) .match-play { font-size:0; }
 .match:not(.complete) .match-play::after {
-  content:""; margin-left:3px; border-left:11px solid currentColor;
+  content:""; position:absolute; left:18px; top:15px; border-left:11px solid currentColor;
   border-top:7px solid transparent; border-bottom:7px solid transparent;
 }
