@@ -105,3 +105,9 @@ This permits pending, unedited canonical scripts for this specific edition. It d
 The separate pronunciations/manifest.json in the audio repository indexes a private release. Sync validates all 167 names before swapping .bbs/names.json. Existing clips stay on disk. Refresh the browser and start a new battle to pick up new URLs. For a subsequent name release use ./sync-audio.sh --rollback-names to return to the previous validated name index. This pauses automatic audio sync until --force.
 
 Production prediction cards now submit the guess directly. Choose an optional desired winner in the selector before guessing. Skip leaves the prediction empty. With predictions disabled the desired winner remains a separate optional choice.
+
+## Current pronunciation checks
+
+After an update, run ./status.sh and check both name_recordings (index entries) and available_names (verified MP3s). Both should be 167. Production never selects legacy WAVs. If the counts differ or the name index is missing, check BBS_AUDIO_DIR and the audio log, then run ./sync-audio.sh --force. Refresh any open browser tabs. A healthy story count alone does not confirm that name sync succeeded.
+
+The browser requests /api/story/names/{local_id} on each tap. A 503 indicates that the index or file needs attention. A 404 indicates that the creature or its catalog mapping is missing. See the [screen gallery and browser checks](docs/ui/README.md).

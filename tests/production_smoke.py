@@ -37,18 +37,49 @@ def smoke(base):
                 route.continue_()
 
             page.route("**/*", offline)
+
+            def shot(label):
+                assert page.evaluate(
+                    "document.documentElement.scrollWidth<=innerWidth"
+                ), (label, width)
+                if width in (390, 1920) and os.getenv("BBS_SCREENSHOTS"):
+                    page.screenshot(
+                        path=str(
+                            Path(os.environ["BBS_SCREENSHOTS"]) / f"{width}-{label}.png"
+                        ),
+                        full_page=label not in ("selection", "prediction"),
+                    )
+
             page.goto(base)
             page.wait_for_function("audio.localOnly")
-            ids = [
-                c["id"]
-                for c in page.request.get(base + "/api/creatures").json()
-                if c.get("battle_environment") == habitat
-            ][:8]
-            page.evaluate("ids=>PersistentChapters.create(ids)", ids)
+            page.click("#start-adventure")
+            category = "dinosaur" if habitat == "terrestrial" else "ocean"
+            page.click(f'[data-category="{category}"]')
+            page.click("#random")
+            page.wait_for_selector("#next:enabled")
+            shot("selection")
+            page.click("#next")
             for n in range(7):
+                page.wait_for_selector("#bracket .active")
+                page.wait_for_function(
+                    "document.querySelectorAll('.bracket-links path').length===7"
+                )
+                page.wait_for_timeout(120)
+                assert page.evaluate("""()=>{
+                    const cols=[...document.querySelectorAll('#rounds .round')];
+                    const panel=document.getElementById('bracket-scroll');
+                    const active=document.querySelector('.match.active').getBoundingClientRect();
+                    return cols.every((c,i)=>!i || c.offsetLeft>cols[i-1].offsetLeft) &&
+                      active.left>=0 && active.right<=innerWidth &&
+                      (innerWidth>=1100 || panel.scrollWidth>panel.clientWidth);
+                }"""), (width, n)
+                if n in (0, 4, 6):
+                    shot({0: "quarterfinals", 4: "semifinals", 6: "final"}[n])
                 page.get_by_role("button", name="Play Battle", exact=True).first.click()
                 pick = page.locator("#prediction-choices button").first
                 pick.wait_for()
+                if n == 0:
+                    shot("prediction")
                 if n == 0:
                     assert pick.evaluate(
                         """b=>{b.click();b.click();return b.disabled && b.classList.contains('chosen')}"""
@@ -62,7 +93,7 @@ def smoke(base):
                 page.evaluate("document.querySelector('.story-book').open=true")
                 metrics = page.evaluate("""()=> {
                   const all=s=>[...document.querySelectorAll(s)];
-                  const cards=all('.chapter-pair .battle-portrait');
+                  const cards=all('.duel .fighter');
                   const box=e=>e.getBoundingClientRect();
                   const size=e=>parseFloat(getComputedStyle(e).fontSize);
                   return [document.documentElement.scrollWidth<=innerWidth,
@@ -70,20 +101,20 @@ def smoke(base):
                     box(cards[0]).right<=box(cards[1]).left,
                     all('#player button:not([hidden]),#player audio').every(e=>box(e).left>=0 && box(e).right<=innerWidth && box(e).height>=44),
                     size(document.querySelector('#chapter-text')),
-                    ...all('.chapter-pair h2').map(size)]
+                    ...all('.duel h2').map(size)]
                 }""")
                 if n == 0:
                     baseline = metrics
                 assert (
                     all(metrics[:4]) and metrics == baseline and min(metrics[4:]) >= 18
                 ), (width, n, metrics)
-                if n in (0, 1, 6) and os.getenv("BBS_SCREENSHOTS"):
-                    page.screenshot(
-                        path=str(
-                            Path(os.environ["BBS_SCREENSHOTS"]) / f"{width}-{n + 1}.png"
-                        ),
-                        full_page=True,
-                    )
+                boxes = page.eval_on_selector_all(
+                    ".fighter-art", "els=>els.map(e=>[e.offsetWidth,e.offsetHeight])"
+                )
+                assert boxes[0] == boxes[1], (width, n, boxes)
+                print(width, n + 1, boxes[0], metrics[4:], flush=True)
+                if n in (0, 1, 6):
+                    shot(f"chapter-{n + 1}")
                 page.wait_for_function(
                     "audio.audio.readyState>=1 && audio.audio.duration>12 && audio.audio.src.includes('/recordings/')"
                 )
@@ -91,11 +122,11 @@ def smoke(base):
                 page.wait_for_function("audio.audio.currentTime>0.1")
                 if n == 0:
                     if os.getenv("BBS_TEST_NAMES"):
-                        page.locator(".chapter-pair .speaker").first.click()
+                        page.locator(".duel .speaker").first.click()
                         page.wait_for_function(
                             "audio.audio.paused && !audio.nameAudio.paused && audio.nameAudio.src.includes('/names/')"
                         )
-                        page.locator(".chapter-pair .speaker").last.click()
+                        page.locator(".duel .speaker").last.click()
                         page.wait_for_function(
                             "!audio.audio.paused && audio.nameAudio.ended"
                         )
@@ -115,8 +146,11 @@ def smoke(base):
                     "audio.audio.paused && !audio.audio.hasAttribute('src')"
                 )
                 assert page.inner_text("#chapter-winner-name")
+                if n == 0:
+                    shot("result")
                 page.click("#next-chapter")
             page.wait_for_selector("#celebration")
+            shot("champion")
             page.click("#play-again")
             page.wait_for_selector("#bracket")
             assert page.evaluate("current.history.length===0 && audio.audio.paused")

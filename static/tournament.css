@@ -1,0 +1,106 @@
+/* Shared battle stage. Only the frame sets artwork geometry. */
+#player, #prediction { max-width: 720px; margin: auto; }
+.chapter-heading, .bracket-actions, .app-header {
+  display:flex; align-items:center; gap:8px;
+}
+.app-header { justify-content:start; }
+.app-header .back { margin:0; padding:6px 10px; }
+#settings-open { margin-left:auto; }
+.chapter-heading { justify-content:space-between; margin:4px 0 10px; flex-wrap:wrap; }
+#battle-label { color:var(--gold); font-size:.94rem; }
+#chapter-title { font-size:1rem; margin:0; letter-spacing:normal; }
+.duel, #prediction-choices {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;
+}
+.fighter, #prediction-choices button {
+  min-width:0; padding:6px; border-radius:18px; border:1px solid #434f71;
+  background:linear-gradient(160deg,#2d365a,#1c2542); text-align:center;
+  display:grid; grid-template-rows:auto 1fr auto; gap:4px; justify-items:center;
+  align-items:center;
+}
+.fighter-art, #prediction-choices img {
+  width:100%; height:clamp(110px,29vw,188px); position:relative;
+  min-width:0; min-height:0;
+}
+.fighter-art img {
+  position:absolute; inset:0; width:100%; height:100%; cursor:pointer;
+}
+.fighter-art img, #prediction-choices img, .match img, #chapter-winner-picture img {
+  display:block; object-position:center; object-fit:contain;
+}
+.fighter h2, #prediction-choices strong {
+  font-size:clamp(1.125rem,2.5vw,1.35rem); line-height:1.18; overflow-wrap:anywhere;
+  min-width:0; margin:0; padding:0; width:100%; text-align:center;
+}
+.fighter .speaker, .match .speaker, #chapter-winner-picture .speaker, #winner-card .speaker {
+  position:static; margin:auto; width:44px; min-width:44px; height:44px; min-height:44px;
+}
+.audio-card { margin:10px 0 0; padding:8px; border-radius:16px; background:#242e4b; }
+.audio-card audio { width:100%; display:block; margin-bottom:6px; }
+.playback-controls { display:grid; grid-template-columns:1fr 1fr 1.2fr 1fr; gap:5px; }
+.playback-controls > * { padding:4px; margin:0; min-width:0; min-height:44px; font-size:1rem; border-radius:12px; }
+#audio-status { font-size:.875rem; text-align:center; color:var(--muted); margin:6px 0 0; }
+.story-book { padding:0 6px; }
+.story-book summary { color:var(--lavender); font-weight:600; }
+#chapter-text { font-size:clamp(1.2rem,2.6vw,1.4rem); line-height:1.5; overflow-wrap:anywhere; }
+#chapter-text p { margin:0 0 12px; }
+#finish { width:100%; }
+#timeout:empty, #message:empty, #prediction-progress:empty { display:none; }
+#prediction { text-align:center; }
+#prediction-choices { margin:8px 0; }
+#prediction-choices button { touch-action:manipulation; }
+#prediction-skip { min-width:140px; }
+#chapter-reveal { text-align:center; }
+#chapter-winner-picture img { height:clamp(130px,27vh,240px); margin:auto; width:100%; }
+#winner-card:before { pointer-events:none; }
+#name-feedback {
+  position:fixed; bottom:calc(12px + env(safe-area-inset-bottom)); left:50%;
+  transform:translateX(-50%); z-index:40; width:max-content; max-width:92%;
+  padding:10px 16px; background:#101529; color:var(--gold); border:1px solid var(--gold);
+  border-radius:16px; margin:0; pointer-events:none;
+}
+
+/* All rounds share four equally spaced slots. Flex distributes half a slot
+   at each end so each parent sits at its two feeders' midpoint. */
+.bracket-actions { margin:0 0 8px; }
+.bracket-actions button { padding:6px 10px; min-height:44px; }
+#bracket-stage { margin-right:auto; font-size:.9rem; color:var(--gold); }
+#bracket-scroll { width:100%; overflow-x:auto; overscroll-behavior-x:contain; border-radius:14px; background:#121b32; }
+.rounds { position:relative; display:flex; gap:36px; width:max-content; margin:auto; padding:0 12px 10px; }
+.round { position:relative; flex:0 0 222px; width:222px; display:flex; flex-direction:column; }
+.round h2 { font-size:1rem; margin:0; line-height:36px; text-align:center; color:var(--lavender); }
+.round-matches { flex:1; display:flex; flex-direction:column; justify-content:space-around; }
+.bracket-links { position:absolute; inset:0; pointer-events:none; }
+.match {
+  margin:5px 0; padding:4px 7px; display:grid; gap:0; align-content:center;
+  border:1px solid #435276; background:#222c48; border-radius:13px;
+  scroll-margin:65px 8px 8px; overflow-wrap:anywhere;
+}
+.match.active { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold); }
+.match-label { color:var(--muted); font-size:.8rem; font-weight:650; line-height:20px; }
+.active .match-label, .guess, .trophy span { color:var(--gold); }
+.contender { display:grid; grid-template-columns:34px minmax(0,1fr) 44px; align-items:center; gap:4px; min-height:44px; font-size:.91rem; line-height:1.08; }
+.contender + .contender { border-top:1px solid var(--line); }
+.contender img { width:34px; height:34px; }
+.contender .waiting { grid-column:1/-1; color:#acb4cd; }
+.winner { color:var(--mint); font-weight:700; }
+.loser { opacity:.68; }
+.loser span { text-decoration:line-through; }
+.match-play { min-height:44px; padding:4px 8px; font-size:.94rem; border-radius:10px; }
+.trophy { min-height:160px; justify-items:center; text-align:center; gap:5px; }
+.trophy img { width:110px; height:86px; }
+.trophy span { font-size:2.5rem; }
+
+/* Keep roster actions close while browsing. */
+.selection-slots { margin:6px 0; gap:5px; }
+.selection-slot { aspect-ratio:auto; height:54px; }
+.selection-tools { display:flex; flex-wrap:nowrap; position:sticky; top:56px; z-index:4; padding:5px 0; margin:0; background:var(--bg); }
+.selection-tools button { padding:5px 10px; min-height:44px; }
+.selection-tools .primary { width:auto; flex:1; }
+#selection h1, #library-heading { font-size:1.2rem; margin:4px 0; }
+#count, #library-status { margin:4px 0; font-size:.9rem; }
+.creature-grid .creature-pick img { height:clamp(86px,20vw,148px); }
+.creature-notes { min-height:44px; padding:4px 8px; margin:0 6px 4px; font-size:.9rem; }
+.creature-select { margin:0 6px 6px; width:calc(100% - 12px); min-height:44px; padding:6px; }
+.artwork-note { margin:0 8px 6px; }
+.match.just-completed { border-color:var(--mint); }

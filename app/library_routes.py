@@ -58,6 +58,9 @@ def attributions():
 
 @router.get("/pronunciations/{creature_id}/{key}")
 def pronunciation_file(creature_id: int, key: str, request: Request):
+    from app.recordings import production
+    if production():
+        raise HTTPException(404, "Legacy name recordings are disabled")
     if re.fullmatch("[0-9a-f]{64}", key) is None:
         raise HTTPException(404, "Pronunciation not found")
     with connection() as conn:

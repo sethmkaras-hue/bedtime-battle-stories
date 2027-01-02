@@ -293,3 +293,22 @@ def test_name_release(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         sync.sync_names(tmp_path)
     assert names.active()["tyrannosaurus"] == first
+    monkeypatch.setattr(main, "DB", tmp_path / "mapped.sqlite3")
+    monkeypatch.setattr(main, "importer_root", lambda: tmp_path)
+    main.initialize_database()
+    with connection(main.DB) as conn:
+        conn.execute(
+            "INSERT INTO creatures(id,name,category,habitat) VALUES(999,'Local alias','dinosaur','land')"
+        )
+        conn.execute("INSERT INTO battle_roster VALUES(999,1)")
+    with TestClient(main.app) as client:
+        url = "/api/story/names/999"
+        assert client.get(url).content == b"1"
+        assert client.head(url).headers["content-type"] == "audio/mpeg"
+        assert client.get(url, headers={"Range": "bytes=0-0"}).status_code == 206
+        assert (
+            client.get("/api/library/pronunciations/999/" + "0" * 64).status_code == 404
+        )
+        recordings.media(tmp_path, names.media_row(first)).write_bytes(b"x")
+        assert client.get(url).status_code == 503
+        assert client.get("/healthz/audio").json()["available_names"] == 166

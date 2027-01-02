@@ -44,7 +44,7 @@ body:before {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 28px;
+  padding: 4px 16px;
   gap: 16px;
 }
 button,
@@ -119,7 +119,7 @@ p {
   margin-top: 0;
 }
 h1 {
-  font-size: clamp(30px, 5vw, 48px);
+  font-size: clamp(22px, 3vw, 30px);
   line-height: 1.15;
   letter-spacing: -0.035em;
   margin-bottom: 16px;
@@ -139,7 +139,7 @@ p {
   font-size: 11px;
   letter-spacing: 0.2em;
   font-weight: 750;
-  margin: 20px 0 14px;
+  margin: 6px 0;
 }
 .subtitle {
   color: var(--muted);
@@ -307,7 +307,7 @@ p {
   margin-left: auto;
 }
 .browse-tools {
-  margin: 12px 0 26px;
+  margin: 0;
   color: var(--muted);
 }
 summary {
@@ -375,8 +375,8 @@ select {
   width: 100%;
   border-radius: 18px;
   text-align: left;
-  padding: 10px 14px 20px;
-  min-height: 200px;
+  padding: 6px 10px;
+  min-height: 0;
 }
 .creature-pick:hover {
   background: #ffffff06;
@@ -440,230 +440,6 @@ select {
 .creature details summary {
   font-size: 12px;
 }
-.bracket-actions {
-  display: flex;
-  gap: 12px;
-  margin: 24px 0;
-  flex-wrap: wrap;
-}
-#bracket-scroll {
-  overflow-x: auto;
-  padding: 18px 12px 28px;
-  scroll-behavior: smooth;
-  border: 1px solid #34405a;
-  border-radius: 24px;
-  background: #151d32;
-}
-.rounds {
-  display: flex;
-  gap: 48px;
-  width: max-content;
-  min-height: 720px;
-  align-items: stretch;
-}
-.round {
-  width: 235px;
-  display: flex;
-  flex-direction: column;
-}
-.round h2 {
-  color: var(--lavender);
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  text-align: center;
-  margin-bottom: 25px;
-}
-.round-matches {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  flex: 1;
-  gap: 22px;
-}
-.match {
-  position: relative;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  border-radius: 18px;
-  padding: 14px;
-  box-shadow: 0 7px 20px #060d2020;
-}
-.match:after {
-  content: "";
-  position: absolute;
-  left: 100%;
-  top: 50%;
-  width: 49px;
-  border-top: 2px solid #4b5475;
-}
-.round:last-child .match:after {
-  display: none;
-}
-.round:not(:first-child) .match:before {
-  content: "";
-  position: absolute;
-  right: 100%;
-  top: 25%;
-  height: 50%;
-  width: 25px;
-  border-left: 2px solid #4b5475;
-  border-top: 2px solid #4b5475;
-  border-bottom: 2px solid #4b5475;
-}
-.match.active {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px #e6c17f15;
-}
-.match.complete {
-  border-color: #527b73;
-}
-.match-label {
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  color: var(--muted);
-  margin-bottom: 12px;
-}
-.contender {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  position: relative;
-  min-height: 64px;
-  padding: 5px 0;
-}
-.contender img {
-  width: 40px;
-  height: 40px;
-  object-fit: contain;
-}
-.contender span {
-  flex: 1;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-.contender .speaker {
-  position: static;
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  padding: 10px;
-  background: none;
-}
-.contender.winner {
-  color: var(--mint);
-  font-weight: 750;
-}
-.contender.loser {
-  opacity: 0.5;
-}
-.match-vs {
-  font-size: 10px;
-  color: #9ba2be;
-  text-align: center;
-}
-.battle-creatures {
-  display: grid;
-  grid-template-columns: 1fr 40px 1fr;
-  align-items: center;
-  gap: 16px;
-  max-width: 720px;
-  margin: auto;
-}
-.battle-portrait {
-  position: relative;
-  text-align: center;
-  background: linear-gradient(135deg, #30375980, #222d4980);
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  padding: 12px;
-}
-.battle-portrait img {
-  width: 100%;
-  height: 160px;
-  object-fit: contain;
-}
-.battle-portrait h2 {
-  font-size: clamp(15px, 3vw, 24px);
-  line-height: 1.25;
-  margin-bottom: 14px;
-  padding-right: 18px;
-}
-.battle-portrait .speaker {
-  bottom: 4px;
-  right: 2px;
-}
-.versus {
-  color: var(--gold);
-  font-size: 13px;
-  font-weight: 800;
-  text-align: center;
-}
-#player {
-  text-align: center;
-  max-width: 850px;
-  margin: auto;
-}
-#chapter-title {
-  font-size: 30px;
-  margin: 26px 0 12px;
-}
-.audio-card {
-  background: linear-gradient(125deg, #2d3150, #202b45);
-  border: 1px solid #47506f;
-  border-radius: 24px;
-  padding: 24px;
-  margin: 25px auto;
-  text-align: center;
-  max-width: 640px;
-}
-.audio-card audio {
-  width: 100%;
-  margin: 10px 0;
-}
-.playback-controls {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.audio-card label {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: center;
-}
-.audio-card select {
-  width: auto;
-}
-.audio-card #audio-status {
-  font-size: 14px;
-  color: var(--muted);
-}
-.audio-card.loading #audio-status:before {
-  content: "✦ ";
-  display: inline-block;
-  animation: breathe 2s infinite;
-}
-.story-book {
-  background: #1a233b;
-  border-radius: 20px;
-  padding: 12px 24px;
-  text-align: left;
-  margin: 20px auto;
-  max-width: 640px;
-}
-.story-book summary {
-  color: var(--lavender);
-}
-#chapter-text {
-  font-size: 18px;
-  line-height: 1.9;
-  color: #d6d8e8;
-  padding: 14px 0;
-}
 #settings {
   max-width: 700px;
   margin: auto;
@@ -724,11 +500,11 @@ fieldset button {
 .celebration,
 .quiet {
   text-align: center;
-  padding: 35px 0;
+  padding: 6px 0;
 }
 .celebration h1 {
   color: var(--gold);
-  font-size: clamp(40px, 6vw, 64px);
+  font-size: clamp(25px, 4vw, 32px);
 }
 #winner-card {
   max-width: 360px;
@@ -746,7 +522,7 @@ fieldset button {
 }
 #winner-card img {
   width: 100%;
-  height: 250px;
+  height: clamp(128px,25vh,210px);
   object-fit: contain;
 }
 #winner-card h2 {
@@ -787,8 +563,8 @@ footer {
   color: #7c87a5;
   font-size: 11px;
   text-align: center;
-  margin-top: 45px;
-  padding-top: 24px;
+  margin-top: 14px;
+  padding-top: 10px;
   border-top: 1px solid #2a334a;
 }
 footer span {
@@ -807,10 +583,10 @@ footer span {
 }
 @media (max-width: 700px) {
   .app-header {
-    padding: 16px 20px;
+    padding: 4px 12px;
   }
   main {
-    padding: 5px 20px 25px;
+    padding: 5px 12px 18px;
   }
   .brand span {
     font-size: 12px;
@@ -868,8 +644,8 @@ footer span {
     gap: 12px;
   }
   .creature-pick {
-    padding: 8px 12px 28px;
-    min-height: 190px;
+    padding: 6px 8px;
+    min-height: 0;
   }
   .creature-pick strong {
     font-size: 15px;
@@ -882,47 +658,6 @@ footer span {
     width: 44px;
     height: 44px;
     min-width: 44px;
-  }
-  .battle-creatures {
-    gap: 8px;
-    grid-template-columns: 1fr 25px 1fr;
-  }
-  .battle-portrait {
-    padding: 8px;
-    border-radius: 18px;
-  }
-  .battle-portrait img {
-    height: 110px;
-  }
-  .battle-portrait h2 {
-    font-size: 16px;
-  }
-  .audio-card {
-    padding: 18px 12px;
-  }
-  .playback-controls {
-    gap: 6px;
-  }
-  .playback-controls button {
-    padding: 12px;
-  }
-  .story-book {
-    padding: 10px 18px;
-  }
-  .rounds {
-    gap: 36px;
-  }
-  .round {
-    width: 222px;
-  }
-  .match:after {
-    width: 37px;
-  }
-  .bracket-actions .primary {
-    flex: 1;
-  }
-  .bracket-actions button {
-    font-size: 14px;
   }
   .eyebrow {
     font-size: 10px;
@@ -953,44 +688,6 @@ body.reduced-motion *:after {
 .hide-pronunciation .speaker {
   display: none;
 }
-.round:last-child .match img {
-  width: 100%;
-  height: 150px;
-  object-fit: contain;
-}
-.round:last-child .match .speaker {
-  position: static;
-  margin: auto;
-}
-.round:last-child .match {
-  text-align: center;
-  color: var(--gold);
-}
-.rounds {
-  position: relative;
-}
-.round {
-  position: relative;
-  z-index: 1;
-  flex-shrink: 0;
-  width: 250px;
-}
-.match:before,
-.match:after {
-  display: none !important;
-}
-.bracket-links {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.contender img {
-  width: 32px;
-  height: 36px;
-}
-.bracket-actions > .primary {
-  min-width: 185px;
-}
 .settings-open {
   position: sticky;
   top: 10px;
@@ -1004,24 +701,6 @@ body.reduced-motion *:after {
   border-radius: 0 0 20px 20px;
 }
 
-.battle-portrait .speaker {
-  position: static;
-  margin: 8px auto 0;
-}
-.battle-portrait h2 {
-  padding: 0;
-  margin: 0;
-  min-height: 44px;
-  overflow-wrap: anywhere;
-}
-.back {
-  position: sticky;
-  top: 88px;
-  z-index: 19;
-  background: #101529ed;
-  border-radius: 12px;
-  padding: 8px 12px;
-}
 .encyclopedia-entry {
   display: block;
   margin: 16px auto;
@@ -1127,8 +806,6 @@ img[data-real-image], img[data-generated-image] {
 @supports (content-visibility: auto) { .creature-grid > .creature { content-visibility: auto; contain-intrinsic-size: auto 280px; } }
 #image-management pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}#image-management select{max-width:100%;min-height:44px}#image-management button{margin:8px 8px 8px 0}
 
-#prediction-choices img,#chapter-winner-picture img,#manage-current-image img{width:100%;max-height:260px;object-fit:contain}
-#prediction-choices button{min-height:180px;width:100%}
 #manage-image-candidates article{padding:12px;border:1px solid #bcc7cc;border-radius:14px;overflow-wrap:anywhere}
 #manage-image-candidates img{width:100%;height:180px;object-fit:contain}
 #adult-tools input,#adult-tools select{max-width:100%}
@@ -1136,54 +813,8 @@ img[data-real-image], img[data-generated-image] {
 
 #grownup-controls{min-width:0;min-inline-size:0}#manage-current-source{overflow-wrap:anywhere}#chapter-versions audio{width:100%;max-width:100%}
 
-.creature-notes{font-size:.85rem}.match-play{width:100%;min-height:48px;white-space:normal}.match.just-completed{outline:3px solid #699d6c;outline-offset:3px}
-@media(max-width:1000px){
- #bracket[data-persistent="true"] #bracket-scroll{overflow:visible}
- #bracket[data-persistent="true"] .rounds{display:block;min-width:0;width:100%}
- #bracket[data-persistent="true"] .round{width:100%;min-width:0;margin-bottom:24px}
- #bracket[data-persistent="true"] .round-matches{display:grid;grid-template-columns:1fr;gap:18px}
- #bracket[data-persistent="true"] .match{min-width:0;width:100%}
- #bracket[data-persistent="true"] svg.bracket-links{display:none}
-}
-
-/* Persistent chapters render two peers without the legacy middle VS cell. */
-#player .chapter-pair, #prediction-choices {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:clamp(8px,2vw,20px);
-  max-width:720px;
-  margin-inline:auto;
-  align-items:stretch;
-}
-.chapter-pair .battle-portrait, #prediction-choices button {
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-  align-items:center;
-  min-width:0;
-  touch-action:manipulation;
-}
-#player .chapter-pair img, #prediction-choices img {
-  width:100%;
-  height:clamp(108px,26vw,212px);
-  object-fit:contain;
-}
-.chapter-pair h2, #prediction-choices strong {
-  font-size:clamp(1.125rem,3vw,1.55rem);
-  overflow-wrap:anywhere;
-  width:100%;
-  line-height:1.25;
-}
-#player #battle-label {font-size:1rem;letter-spacing:.1em}
-#player #chapter-title {font-size:clamp(1.55rem,4vw,2rem);margin-block:1rem .5rem}
-#player #chapter-text {font-size:clamp(1.25rem,2.6vw,1.5rem);line-height:1.65;overflow-wrap:anywhere}
-#player .audio-card {margin-block:1rem;min-width:0}
-#player audio {display:block;max-width:100%;min-width:0}
-#player audio[hidden], #favorite-row[hidden] {display:none}
-#player button, #player select, #player summary, #prediction select {min-height:48px;font-size:1rem}
-#player .playback-controls button {padding:.65rem;flex:1 1 auto;min-width:0}
-#player .story-book summary {line-height:3}
 #prediction-progress {min-height:1.5em;color:var(--gold);font-size:1.125rem}
 #prediction-choices .chosen {opacity:1;outline:3px solid var(--gold)}
 #favorite-row {display:block;max-width:24rem;margin:auto}
 #favorite {width:100%;margin-top:.4rem}
+#manage-current-image img { display:block; width:100%; max-height:260px; object-fit:contain; }

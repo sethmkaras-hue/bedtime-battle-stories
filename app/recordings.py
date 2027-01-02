@@ -323,6 +323,10 @@ def diagnostics(conn):
             and text_matches(key, doc["text"])
         ):
             report["eligible"] += 1
+    available_names = sum(bool(media(base, name_library.media_row(row))) for row in name_library.active().values())
+    report["available_names"] = available_names
+    if available_names != len(name_library.names()):
+        errors.append(f"George names: {available_names} available. Check .bbs/names.json and run ./sync-audio.sh --force")
     if not report["eligible"]:
         errors.append(
             "No eligible scripts. Check import, parental review and exact text."

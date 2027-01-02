@@ -40,6 +40,7 @@ function touch() {
 }
 function show(id) {
   if (screen === "player" && id !== "player") { ++loadId; audio.stop(); }
+  if(screen !== id && audio.localOnly && audio.pronouncing) audio.stop();
   screen = id;
   screens.forEach((s) => ($(s).hidden = s !== id));
   $("back").hidden = ["welcome", "quiet"].includes(id);
@@ -134,7 +135,7 @@ function picture(c) {
   const img = document.createElement("img");
   img.src = illustration(c);
   img.alt = "";
-  img.addEventListener("click", event=>{if(img.closest("#prediction"))return;event.stopPropagation();touch();audio.pronounce(c,settings.get(),img);});
+  img.addEventListener("click", event=>{if(img.closest("#prediction,.selection-slot"))return;event.stopPropagation();touch();audio.pronounce(c,settings.get(),img);});
   if (c.image_variants) {
     const entries = Object.entries(c.image_variants).filter(
       ([width, path]) =>
@@ -154,6 +155,7 @@ function picture(c) {
   img.loading = "lazy";
   img.decoding = "async";
   img.onerror = () => {
+    img.removeAttribute("srcset");
     img.onerror = null;
     img.src = illustration({ ...c, image_reference: null });
   };
@@ -162,6 +164,7 @@ function picture(c) {
 function hear(c) {
   const b = document.createElement("button");
   b.className = "speaker";
+  b.type = "button";
   b.setAttribute("aria-pressed", "false");
   if (c.pronunciation_audio?.url)
     b.dataset.audioUrl = c.pronunciation_audio.url;
@@ -253,7 +256,7 @@ function render() {
       ? "Popular Creatures"
       : "All Creatures";
   $("library-status").textContent = rows.length
-    ? rows.length + " creatures to explore. Tap a creature to join your adventure."
+    ? rows.length + " creatures"
     : "No creatures found. Try another name.";
   $("creatures").replaceChildren(...rows.map((c) => creatureCard(c, true)));
 }
@@ -380,7 +383,7 @@ $("surprise").onclick = guarded(async () => {
   await createTournament(ids);
 });
 function renderBracket() {
-  $("bracket").querySelector("h1").textContent=current.outline?.title || "The adventure path";
+  $("bracket-stage").textContent = current.completed + " / 7 completed";
   $("bracket").dataset.persistent=String(Boolean(current.id));
   $("story").hidden=Boolean(current.id);
   $("battle-choice-history").replaceChildren();
@@ -391,102 +394,9 @@ function renderBracket() {
     line.textContent=choice?`Chapter ${entry.number}: WANT ${name(choice.desired_winner_id)} · THINK ${name(choice.predicted_winner_id)} · Winner ${name(choice.actual_winner_id)} (${choice.winner_method==="child_choice"?"your choice":"simulation"})`:`Chapter ${entry.number}: Earlier saved result; WANT choice was not recorded.`;
     $("battle-choice-history").append(line);
   }
-  $("rounds").replaceChildren();
-  let activeId = current.chapter?.match_id;
-  current.rounds.forEach((round, ri) => {
-    const col = document.createElement("div");
-    col.className = "round";
-    const h = document.createElement("h2");
-    h.textContent = round.name;
-    col.append(h);
-    const list = document.createElement("div");
-    list.className = "round-matches";
-    round.matches.forEach((m, i) => {
-      const card = document.createElement("article");
-      card.className =
-        "match " +
-        (m.status === "complete"
-          ? "complete"
-          : m.id === activeId
-            ? "active"
-            : "");
-      card.dataset.match = m.id;
-      if(m.battle_id)card.dataset.battle=m.battle_id;
-      if(current.id && m.battle_id===window.PersistentChapters?.completedBattle())card.classList.add("just-completed");
-      const label = document.createElement("p");
-      label.className = "match-label";
-      label.textContent =
-        "BATTLE " +
-        (ri === 0 ? i + 1 : ri === 1 ? i + 5 : 7) +
-        (m.id === activeId
-          ? " · UP NEXT"
-          : m.status === "complete"
-            ? " · COMPLETE"
-            : "");
-      card.append(label);
-      ["left", "right"].forEach((side, index) => {
-        if (index) {
-          const vs = document.createElement("div");
-          vs.className = "match-vs";
-          vs.textContent = "VS";
-          card.append(vs);
-        }
-        const c = m[side];
-        const row = document.createElement("div");
-        row.className =
-          "contender" +
-          (m.winner && c ? (m.winner.id === c.id ? " winner" : " loser") : "");
-        const name = document.createElement("span");
-        name.textContent = c
-          ? (m.winner?.id === c.id ? "✓ " : "") + c.name
-          : "Waiting for Winner";
-        if (c) row.append(picture(c));
-        row.append(name);
-        if (c) row.append(hear(c));
-        card.append(row);
-      });
-      if(current.id){
-        const launch=document.createElement("button");launch.className="match-play primary";
-        const eligible=m.left && m.right;
-        launch.textContent=m.status==="complete"?"Replay Battle":eligible?"Play Battle":"Waiting for Winners";
-        launch.disabled=!eligible;
-        launch.onclick=()=>PersistentChapters.open(m.battle_id);
-        card.append(launch);
-      }
-      list.append(card);
-    });
-    col.append(list);
-    $("rounds").append(col);
-  });
-  const winnerCol = document.createElement("div");
-  winnerCol.className = "round";
-  const title = document.createElement("h2");
-  title.textContent = "Champion";
-  const content = document.createElement("div");
-  content.className = "round-matches";
-  const winner = document.createElement("article");
-  winner.className = "match";
-  if (current.champion) {
-    winner.append(picture(current.champion));
-    const h = document.createElement("h3");
-    h.textContent = current.champion.name;
-    winner.append(h, hear(current.champion));
-  } else winner.textContent = "✦ A champion is waiting to be discovered";
-  content.append(winner);
-  winnerCol.append(title, content);
-  $("rounds").append(winnerCol);
-  $("story").hidden = !current.chapter;
-  requestAnimationFrame(drawConnectors);
+  tournamentTree();
 }
-$("focus-battle").onclick = () => {
-  $("rounds")
-    .querySelector(".active")
-    ?.scrollIntoView({
-      behavior: settings.get().reducedMotion ? "instant" : "smooth",
-      block: "nearest",
-      inline: "center",
-    });
-};
+$("focus-battle").onclick = focusMatch;
 function overrides(participants) {
   const output = {};
   if (settings.get().guidedNames)
@@ -503,35 +413,13 @@ async function openStory() {
   if (current?.id) return PersistentChapters.open();
   if (!current?.chapter) return;
   const c = current.chapter;
-  const ri = current.rounds.findIndex((r) =>
-    r.matches.some((m) => m.id === c.match_id),
-  );
-  $("battle-label").textContent =
-    current.rounds[ri].name.toUpperCase() +
-    " · BATTLE " +
-    (current.completed + 1) +
-    " OF 7";
+  fighters(c.participants, current.completed + 1);
   $("chapter-title").textContent = c.title;
   $("chapter-text").replaceChildren();
   c.paragraphs.forEach((text) => {
     const p = document.createElement("p");
     p.textContent = text;
     $("chapter-text").append(p);
-  });
-  $("battle-creatures").replaceChildren();
-  c.participants.forEach((creature, i) => {
-    if (i) {
-      const vs = document.createElement("span");
-      vs.className = "versus";
-      vs.textContent = "VS";
-      $("battle-creatures").append(vs);
-    }
-    const card = document.createElement("div");
-    card.className = "battle-portrait";
-    const name = document.createElement("h2");
-    name.textContent = creature.name;
-    card.append(picture(creature), name, hear(creature));
-    $("battle-creatures").append(card);
   });
   show("player");
   const id = ++loadId;
@@ -900,8 +788,13 @@ restore();
 
 function drawConnectors() {
   const root = $("rounds");
-  if (!current || !root.children.length) return;
+  if (!current || !root.children.length || screen !== "bracket") return;
   root.querySelector(".bracket-links")?.remove();
+  // Keep all feeder centers aligned even if a long name wraps onto extra lines.
+  const cards = [...root.querySelectorAll(".match[data-match]")];
+  cards.forEach(card => card.style.minHeight = "");
+  const height = Math.max(...cards.map(card => card.offsetHeight));
+  cards.forEach(card => card.style.minHeight = height + "px");
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.classList.add("bracket-links");
   svg.setAttribute("aria-hidden", "true");
@@ -919,7 +812,7 @@ function drawConnectors() {
     const path = document.createElementNS(svg.namespaceURI, "path");
     path.setAttribute("d", `M ${sx} ${sy} H ${(sx + dx) / 2} V ${dy} H ${dx}`);
     path.setAttribute("fill", "none");
-    path.setAttribute("stroke", "#596582");
+    path.setAttribute("stroke", source.classList.contains("complete") ? "#87dbbf" : "#a9a5d4");
     path.setAttribute("stroke-width", "2");
     svg.append(path);
   }
@@ -940,7 +833,7 @@ function drawConnectors() {
   root.prepend(svg);
 }
 window.addEventListener("resize", () => {
-  if (screen === "bracket") drawConnectors();
+  if (screen === "bracket") requestAnimationFrame(drawConnectors);
 });
 
 $("browse-encyclopedia").onclick = guarded(async () => {

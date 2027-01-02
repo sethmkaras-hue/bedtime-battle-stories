@@ -487,3 +487,29 @@ def creature_name(reference_id: int, checksum: str):
         if path:
             return FileResponse(path, media_type="audio/mpeg", headers={"Cache-Control": "private, immutable, max-age=31536000"})
     raise HTTPException(404, "Name recording unavailable")
+
+
+@router.api_route("/names/{local_id}", methods=["GET", "HEAD"])
+def current_name(local_id: int):
+    """Resolve on tap so old tournaments also follow the active George bundle."""
+    from app import name_library
+
+    with store.connection(db()) as conn:
+        row = conn.execute(
+            """SELECT c.name, r.reference_id FROM creatures c
+               LEFT JOIN battle_roster r ON r.local_id=c.id WHERE c.id=?""",
+            (local_id,),
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "Unknown creature")
+    names = name_library.active()
+    if not names:
+        raise HTTPException(503, "George name index unavailable. Run ./sync-audio.sh --force")
+    label = name_library.names().get(str(row[1])) if row[1] else row[0]
+    entry = names.get(label.casefold()) if label else None
+    if not entry:
+        raise HTTPException(404, "No George recording for this creature")
+    path = recordings.media(recordings.root(), name_library.media_row(entry))
+    if not path:
+        raise HTTPException(503, "Missing or damaged George recording. Check audio sync")
+    return FileResponse(path, media_type="audio/mpeg", headers={"Cache-Control":"private, no-cache"})

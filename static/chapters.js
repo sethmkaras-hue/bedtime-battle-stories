@@ -10,15 +10,6 @@ window.PersistentChapters = (() => {
     current = await post("/api/story/tournaments",{creature_ids:ids,shuffle:settings.get().shuffle,request_key:(globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2))});
     save();renderBracket();show("bracket");
   }
-  function portraits(participants) {
-    $("battle-creatures").replaceChildren();
-    $("battle-creatures").classList.add("chapter-pair");
-    for (const creature of participants) {
-      const card=document.createElement("div");card.className="battle-portrait";
-      const label=document.createElement("h2");label.textContent=creature.name;
-      card.append(picture(creature),label,hear(creature));$("battle-creatures").append(card);
-    }
-  }
   function remember(bid) {
     if(!current?.id || screen!=="bracket")return;
     const scroller=$("bracket-scroll");
@@ -28,7 +19,11 @@ window.PersistentChapters = (() => {
   }
   function restoreBracket() {
     const point=positions[current?.id];
-    if(!point){window.scrollTo({top:0,behavior:"instant"});return;}
+    if(!point || (lastCompleted===point.bid && !viewing?.replay)){
+      window.scrollTo({top:0,behavior:"instant"});
+      focusMatch();
+      return;
+    }
     const scroller=$("bracket-scroll");scroller.scrollLeft=point.x||0;scroller.scrollTop=point.innerY||0;
     const card=[...document.querySelectorAll('#rounds [data-battle]')].find(c=>c.dataset.battle===point.bid);
     window.scrollTo({top:Math.max(0,card && Number.isFinite(point.top)?window.scrollY+card.getBoundingClientRect().top-point.top:point.y),behavior:"instant"});
@@ -123,8 +118,8 @@ window.PersistentChapters = (() => {
   }
   async function present(data) {
     const id=++loadId;
-    audio.stop();portraits(viewing.participants);show("player");
-    $("battle-label").textContent=`CHAPTER ${data.chapter_number} OF 7`;
+    audio.stop();fighters(viewing.participants,data.chapter_number);show("player");
+
     $("chapter-title").textContent=data.narrative?.title || "Your adventure is getting ready…";
     $("chapter-text").replaceChildren();$("finish").disabled=true;
     $("audio-status").textContent="Getting your chapter ready…";
@@ -180,7 +175,7 @@ window.PersistentChapters = (() => {
     const prediction=current.history.find(h=>h.battle_id===bid)?.prediction;
     $("chapter-winner-name").textContent=match.winner.name;
     $("chapter-reveal-ending").textContent=viewing.ending || "";
-    $("chapter-winner-picture").replaceChildren(picture(match.winner));
+    $("chapter-winner-picture").replaceChildren(picture(match.winner),hear(match.winner));
     $("prediction-response").textContent=prediction?.skipped?"What an adventure!":prediction?.correct?"You guessed it!":"What an amazing battle!";
     $("next-chapter").textContent=viewing.replay?"Back to the adventure path":"Follow the adventure →";
     viewing.completed=true;show("chapter-reveal");

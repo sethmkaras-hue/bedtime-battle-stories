@@ -13,6 +13,7 @@ window.BedtimeAudio = class {
     this.index = 0;
     this.nameAudio = new Audio();
     audio.addEventListener("play", () => {
+      if(this.pronouncing && this.localOnly)document.getElementById("name-feedback").hidden=true;
       this.resumeStory=false;
       this.nameToken++;
       this.nameAudio.pause();
@@ -32,6 +33,8 @@ window.BedtimeAudio = class {
     });
   }
   stop() {
+    const notice=document.getElementById("name-feedback");
+    if(notice)notice.hidden=true;
     this.token++;
     this.resumeStory=false;
     this.nameToken++;
@@ -203,6 +206,11 @@ window.BedtimeAudio = class {
     }
   }
   pause() {
+    if(this.localOnly && this.pronouncing){
+      this.resumeStory=false;
+      this.status.textContent="Narration paused. Tap Play to continue.";
+      return;
+    }
     if (this.browser && window.speechSynthesis) {
       if (speechSynthesis.paused) speechSynthesis.resume();
       else speechSynthesis.pause();
@@ -281,11 +289,7 @@ window.BedtimeAudio = class {
   }
   async pronounce(creature, prefs, button) {
     if(this.localOnly){
-      const clip=creature.pronunciation_audio;
-      if(!clip || !/^\/api\/(story\/names|library\/pronunciations)\/\d+\/[a-f0-9]{64}$/.test(clip.url)){
-        document.getElementById("message").textContent="Name recording unavailable.";
-        return;
-      }
+      // Start from the tap itself. Stored chapter snapshots can predate name sync.
       const token=++this.nameToken;
       this.resumeStory ||= !this.audio.paused && !this.audio.ended;
       this.audio.pause();
@@ -294,19 +298,30 @@ window.BedtimeAudio = class {
       this.playingNameButton=button;
       button?.setAttribute("aria-pressed","true");
       this.pronouncing=true;
-      const done=(failed)=>{
+      const notice=document.getElementById("name-feedback");
+      clearTimeout(this.noticeTimer);
+      notice.hidden=false;
+      notice.textContent="♪ "+creature.name;
+      const url="/api/story/names/"+Number(creature.id);
+      const done=async error=>{
         if(token!==this.nameToken)return;
         ++this.nameToken;
         this.pronouncing=false;
         button?.setAttribute("aria-pressed","false");
-        if(failed)document.getElementById("message").textContent="Name recording unavailable.";
+        notice.hidden=!error;
+        if(error){
+          notice.textContent=error.name==="NotAllowedError" ? "Playback blocked. Tap the speaker again." :
+            "Cannot play "+creature.name+". Check the George name library.";
+          this.noticeTimer=setTimeout(()=>notice.hidden=true,5500);
+          console.warn("Name playback failed",url,error);
+        }
         if(this.resumeStory)this.play();
       };
-      this.nameAudio.onended=()=>{if(this.nameAudio.ended)done(false);};
-      this.nameAudio.onerror=()=>{if(this.nameAudio.error)done(true);};
-      this.nameAudio.src=clip.url;
+      this.nameAudio.onended=()=>{if(this.nameAudio.ended)done();};
+      this.nameAudio.onerror=()=>{if(this.nameAudio.error)done(this.nameAudio.error);};
+      this.nameAudio.src=url;
       this.nameAudio.playbackRate=prefs.nameRate || 1;
-      try{await this.nameAudio.play();}catch{done(true);}
+      try{await this.nameAudio.play();}catch(error){done(error);}
       return;
     }
     this.audio.pause(); this.nameAudio.pause(); window.speechSynthesis?.cancel();

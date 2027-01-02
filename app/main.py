@@ -170,7 +170,7 @@ def creatures(category: Literal['dinosaur', 'shark', 'marine_reptile'] | None = 
         roster = dict(conn.execute('SELECT local_id,reference_id FROM battle_roster'))
         names = name_library.active() if recordings.production() else {}
         for item in enriched:
-            if names:
+            if recordings.production():
                 ref = roster.get(item["id"])
                 label = battles.PROFILES[ref]["local_name"] if ref else item["name"]
                 row = names.get(label.casefold())

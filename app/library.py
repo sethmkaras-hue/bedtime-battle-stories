@@ -690,8 +690,8 @@ def enrich(conn, rows, cache_root):
 
     internet_rows = registered(conn)
     rules = dict(conn.execute("SELECT creature_id,rating FROM creature_game_rules"))
-    from . import name_library, recordings
-    use_recordings = recordings.production() and bool(name_library.active())
+    from . import recordings
+    use_recordings = recordings.production()
     assets = {}
     for r in conn.execute(
         "SELECT creature_id,signature,cache_key,provider,voice,speed,metadata_json FROM pronunciation_assets"

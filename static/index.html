@@ -9,11 +9,12 @@
     <meta name="theme-color" content="#101529" />
     <title>Bedtime Battle Stories</title>
     <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/static/tournament.css" />
   </head>
   <body>
     <header class="app-header">
       <button id="home" class="brand" aria-label="Home">
-        ☾ <span>Bedtime adventures</span></button
+        ☾ Home</button><button id="back" class="back" hidden>← Back</button
       ><button
         id="settings-open"
         class="icon-button"
@@ -23,11 +24,8 @@
       </button>
     </header>
     <main>
-      <button id="back" class="back" hidden>← Back</button>
+
       <section id="welcome" class="welcome">
-        <p class="eyebrow">A LITTLE WONDER BEFORE SLEEP</p>
-        <h1>Bedtime<br />Battle Stories</h1>
-        <p class="subtitle">Who will win tonight?</p>
         <img
           class="hero"
           src="/static/assets/dinosaur.svg"
@@ -38,9 +36,6 @@
             Start Adventure <span>→</span></button
           ><button id="surprise" class="secondary">✧ Surprise Me!</button>
         </div>
-        <p class="soft-note">
-          Eight creatures. Seven stories. One sleepy champion.
-        </p>
         <button id="browse-encyclopedia" class="encyclopedia-entry">
           Explore the creature book →
         </button>
@@ -51,7 +46,6 @@
       <section id="encyclopedia" hidden>
         <p class="eyebrow">LITTLE DISCOVERIES</p>
         <h1>Meet the creatures</h1>
-        <p class="subtitle">A world of wonderful animals to explore.</p>
         <label
           >Explore a trail<select id="discovery-filter">
             <option value="all">All Creatures</option>
@@ -100,9 +94,7 @@
         <pre id="library-audit-summary"></pre>
       </section>
       <section id="categories" hidden>
-        <p class="eyebrow">CHAPTER ONE · THE ADVENTURE BEGINS</p>
         <h1>Where shall we go?</h1>
-        <p class="subtitle">Pick a world to explore tonight.</p>
         <div class="adventure-grid">
           <button class="adventure-card" data-category="dinosaur">
             <img src="/static/assets/dinosaur.svg" alt="" /><strong
@@ -123,7 +115,6 @@
         </div>
       </section>
       <section id="selection" hidden>
-        <p class="eyebrow">YOUR ADVENTURE CREW</p>
         <h1>Choose Your Fighters</h1>
         <p id="count" class="selection-count" aria-live="polite">
           0 of 8 Selected
@@ -137,7 +128,7 @@
           <button id="random">✧ Random 8</button
           ><button id="clear">Clear</button
           ><button id="next" class="primary" disabled>
-            Start Tournament →
+            Start →
           </button>
         </div>
         <details class="browse-tools">
@@ -160,12 +151,9 @@
         <div id="creatures" class="creature-grid"></div>
       </section>
       <section id="bracket" hidden>
-        <p class="eyebrow">TONIGHT’S TOURNAMENT</p>
-        <h1>The adventure path</h1>
-        <p class="subtitle">Follow your favorites to the final.</p>
-        <div class="bracket-actions">
-          <button id="story" class="primary">▶ Watch This Battle!</button
-          ><button id="focus-battle">◎ Focus on Current Battle</button>
+        <div class="bracket-actions"><strong id="bracket-stage"></strong>
+          <button id="story" class="primary">▶ Battle</button
+          ><button id="focus-battle">◎ Focus</button>
         </div>
         <div
           id="bracket-scroll"
@@ -194,50 +182,35 @@
         <h1>Our saved adventures</h1><div id="adventure-history-list"></div>
       </section>
       <section id="player" hidden>
-        <p id="battle-label" class="eyebrow"></p>
-        <div id="battle-creatures" class="battle-creatures"></div>
-        <h1 id="chapter-title">The battle begins!</h1>
-        <p class="soft-note">A make-believe adventure. Everyone stays safe.</p>
-        <div class="audio-card">
-          <p id="audio-status" role="status">Getting your story ready…</p>
-          <audio
-            id="story-audio"
-            preload="metadata"
-            controls
-            playsinline
-          ></audio>
+        <header class="chapter-heading">
+          <strong id="battle-label"></strong>
+          <h1 id="chapter-title"></h1>
+        </header>
+        <div id="battle-creatures" class="duel"></div>
+        <section class="audio-card" aria-label="Story player">
+          <audio id="story-audio" preload="metadata" controls playsinline></audio>
           <div class="playback-controls">
-            <button id="play" class="primary" aria-label="Play narration">
-              ▶ Play</button
-            ><button id="pause" aria-label="Pause or resume narration">
-              Ⅱ Pause</button
-            ><button id="replay" aria-label="Replay narration">↺ Replay</button>
+            <button id="play" class="primary" aria-label="Play narration">▶ Play</button>
+            <button id="pause" aria-label="Pause or resume narration">Pause</button>
+            <button id="replay" aria-label="Replay narration">↺ Replay</button>
+            <select id="story-rate" aria-label="Playback speed">
+              <option value="0.8">0.8×</option><option value="0.95">0.95×</option>
+              <option value="1">1×</option><option value="1.15">1.15×</option>
+            </select>
           </div>
-          <label
-            >Story speed
-            <select id="story-rate">
-              <option value="0.8">Slow</option>
-              <option value="0.95">Gentle</option>
-              <option value="1">Normal</option>
-              <option value="1.15">Brisk</option>
-            </select></label
-          >
-        </div>
-        <details class="story-book">
+          <p id="audio-status" role="status"></p>
+        </section>
+        <details open class="story-book">
           <summary>Read along</summary>
           <div id="chapter-text"></div>
         </details>
-        <button id="finish" class="secondary">
-          I’ve read it · reveal the ending →
-        </button>
+        <button id="finish" class="secondary">I’ve read it · reveal the ending →</button>
         <button id="retry-chapter" type="button" hidden>Try local narration again</button>
         <p id="timeout"></p>
       </section>
       <section id="celebration" class="celebration" hidden>
-        <p class="eyebrow">✦ A WONDERFUL ADVENTURE ✦</p>
-        <h1>Tournament<br />Champion!</h1>
+        <h1>Champion!</h1>
         <div id="winner-card"></div>
-        <p class="subtitle">Brave adventures. Sweet dreams.</p>
         <button id="play-again" class="primary">↺ Play Again!</button
         ><button id="new-adventure">New Adventure</button
         ><button id="view-bracket">See the finished bracket</button>
@@ -405,6 +378,7 @@
         <p>Your adventure is waiting quietly.</p>
         <button id="resume" class="primary">Wake Up</button>
       </section>
+      <p id="name-feedback" role="status" hidden></p>
       <p id="message" role="status" aria-live="polite"></p>
       <p id="sample" class="soft-note" hidden>Development sample library</p>
       <footer>
@@ -413,6 +387,7 @@
     </main>
     <script src="/static/settings.js"></script>
     <script src="/static/audio-player.js"></script>
+    <script src="/static/tournament.js"></script>
     <script src="/static/app.js"></script>
     <script src="/static/import-settings.js"></script>
     <script src="/static/chapters.js"></script>

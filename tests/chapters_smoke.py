@@ -108,7 +108,6 @@ def run():
                     cards = page.locator("#rounds .match[data-battle]")
                     launch = cards.nth(number - 1).locator(".match-play")
                     launch.scroll_into_view_if_needed()
-                    top = cards.nth(number - 1).bounding_box()["y"]
                     assert page.evaluate(
                         "document.documentElement.scrollWidth<=innerWidth"
                     )
@@ -181,15 +180,11 @@ def run():
                     if step < 7:
                         page.locator("#bracket").wait_for(state="visible")
                         page.wait_for_timeout(150)
-                        assert (
-                            abs(
-                                page.locator("#rounds .match[data-battle]")
-                                .nth(number - 1)
-                                .bounding_box()["y"]
-                                - top
-                            )
-                            < 5
-                        )
+                        # The active round now follows the current matchup horizontally.
+                        assert page.evaluate("""()=>{
+                          const box=document.querySelector('.match.active').getBoundingClientRect();
+                          return box.left>=0 && box.right<=innerWidth;
+                        }""")
                         assert page.locator("#rounds .just-completed").count() == 1
                 page.locator("#celebration").wait_for(state="visible")
                 page.reload()
