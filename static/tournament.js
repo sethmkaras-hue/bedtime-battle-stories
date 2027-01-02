@@ -25,13 +25,14 @@ function fighters(participants, number) {
 // the grid, SVG and launch targets, independent of typography and image loading.
 function tournamentTree() {
   const root = $("rounds");
-  const width = 198, gap = 62, pitch = 56, height = pitch * 8;
+  const width = 226, gap = 52, pitch = 56, height = pitch * 8;
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.classList.add("bracket-links");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("width", 4 * width + 3 * gap);
   svg.setAttribute("height", height);
   root.replaceChildren(svg);
+  root.style.setProperty("--tree-width", (4*width + 3*gap + 24)+"px");
   root.style.setProperty("--lane", width+"px");
   root.style.setProperty("--gap", gap+"px");
   root.style.setProperty("--tree", height+"px");
@@ -97,7 +98,7 @@ function tournamentTree() {
       svg.append(path);
       if (current.id) {
         const label = complete?"Replay Battle":playable?"Play Battle":"Waiting for winners";
-        const launch = element("button","match-play",complete?"↻":"▶");
+        const launch = element("button","match-play",complete?"↻":"▶︎");
         launch.title = label;
         launch.setAttribute("aria-label",label);
         launch.disabled = !playable;
@@ -108,6 +109,7 @@ function tournamentTree() {
     });
   });
   $("story").hidden = !current.chapter;
+  requestAnimationFrame(updateRoundNav);
 }
 
 function focusMatch() {
@@ -118,3 +120,50 @@ function focusMatch() {
   panel.scrollLeft = lane.getBoundingClientRect().left - panel.getBoundingClientRect().left + panel.scrollLeft - 12;
   (target.querySelector(".match-play") || target).scrollIntoView({behavior:"instant",block:"nearest",inline:"nearest"});
 }
+
+// Keep native momentum scrolling. If a horizontal gesture ends without moving
+// the viewport, advance one lane. Never intercept vertical scrolling or zoom.
+const bracketPanel = document.getElementById("bracket-scroll");
+const roundButtons = [...document.getElementById("round-nav").querySelectorAll("button")];
+function roundOffset(lane) {
+  return lane.getBoundingClientRect().left - bracketPanel.getBoundingClientRect().left
+    + bracketPanel.scrollLeft - 12;
+}
+function updateRoundNav() {
+  if (!bracketPanel.clientWidth) return;
+  const lanes = [...$("rounds").querySelectorAll(".round")];
+  const limit = bracketPanel.scrollWidth - bracketPanel.clientWidth;
+  $("round-nav").hidden = limit <= 1;
+  roundButtons.forEach((button,i) => {
+    const x = lanes[i]?.getBoundingClientRect();
+    const panel = bracketPanel.getBoundingClientRect();
+    if (x && x.left >= panel.left-1 && x.right <= panel.right+1)
+      button.setAttribute("aria-current","true");
+    else button.removeAttribute("aria-current");
+  });
+}
+roundButtons.forEach((button,i) => {
+  button.onclick = () => {
+    bracketPanel.scrollLeft = roundOffset($("rounds").querySelectorAll(".round")[i]);
+    updateRoundNav();
+  };
+});
+bracketPanel.addEventListener("scroll",updateRoundNav,{passive:true});
+window.addEventListener("resize",updateRoundNav);
+let swipeStart;
+bracketPanel.addEventListener("touchstart",event => {
+  const t = event.touches[0];
+  swipeStart = event.touches.length === 1 ?
+    {x:t.clientX,y:t.clientY,left:bracketPanel.scrollLeft} : null;
+},{passive:true});
+bracketPanel.addEventListener("touchcancel",() => { swipeStart = null; });
+bracketPanel.addEventListener("touchend",event => {
+  const start = swipeStart;
+  swipeStart = null;
+  if (!start || event.touches.length || Math.abs(bracketPanel.scrollLeft-start.left)>2) return;
+  const t = event.changedTouches[0];
+  const dx = start.x-t.clientX;
+  if (Math.abs(dx)<40 || Math.abs(dx)<1.5*Math.abs(start.y-t.clientY)) return;
+  const lanes = $("rounds").querySelectorAll(".round");
+  bracketPanel.scrollLeft += Math.sign(dx)*(roundOffset(lanes[1])-roundOffset(lanes[0]));
+},{passive:true});
